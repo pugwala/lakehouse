@@ -164,6 +164,9 @@ otherwise load every secret in it), so give a container a setting through `compo
 old when it was pinned, and `acceptance/test_pins.py` fails if one doesn't. The pins live in `compose.yaml` (the
 `${X_TAG:-default}` defaults) and the Dockerfiles; `.env` can override one with `X_TAG=<exact release>`, and
 `bootstrap.sh` fails on a floating override (`latest` or a bare major such as `17`), which would undo the pins.
+One package is taken out after install: `dagster-dbt` asks for `sqlglot[rs]`, which brings the unmaintained
+`sqlglotrs` (a deprecation warning on every `import sqlglot`) beside its replacement `sqlglotc`, so the jupyter
+Dockerfile uninstalls `sqlglotrs`; `acceptance/test_image_packages.py` (3 tests) keeps it gone.
 
 | Image | Pinned at | Notes |
 | --- | --- | --- |
@@ -1188,6 +1191,7 @@ checks on a GitHub runner in about 2.5 minutes.
 | Opened outside Databricks, both enterprise tracks now say so and say what to do (`course1-v1.3`): where you are, the Git folder URL to make in the workspace, the notebook to start with, and what runs locally instead. 3 tests in `test_enterprise_track.py`, seen failing first; 7 mutations caught | On the VM |
 | The Python mini-course, between course 1 and course 2 (`course1-v1.4`, 2026-11-05): six notebooks in `course1/python/`, for students new to Python, each starting from a course 1 result and checked against course 1's own functions. It changes none of course 1's cleaning, publish or parity code, so the handoff and the daily load are untouched. The pin moved from `course1-v1.3`; `test_course1_pin.py` and `test_course1_tag.py` seen failing first, then 235 tests and `ci/checks.sh` green. The course's own 73 tests are in `course1/tests/test_python_course.py` | On the VM |
 | Course 2's own repo with course 1 as the pinned submodule `course1/`: 4 tests in `test_course1_pin.py`, 1 in `acceptance/test_course1_tag.py`, 4 bats tests, all seen failing first; 16 mutations caught. `ci/checks.sh` 17 of 17 on the new layout (course 1's handoff, published from the submodule, matches the lock byte for byte) | On the VM and GitHub |
+| `sqlglotrs` out of the jupyter image (2026-11-22): `dagster-dbt`'s `sqlglot[rs]` extra brought it, and `import sqlglot` warned that it is unmaintained; the Dockerfile uninstalls it and sqlglot uses `sqlglotc`. 3 tests in `acceptance/test_image_packages.py`, the first two seen failing first; `pip freeze` differs from the old image only by `sqlglotrs`, `pip check` unchanged; 269 offline and 454 acceptance tests pass | On the VM |
 
 ## Next phases
 

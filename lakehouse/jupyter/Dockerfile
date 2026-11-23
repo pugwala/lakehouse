@@ -23,7 +23,11 @@ RUN pip install --no-cache-dir --uploaded-prior-to "$PIP_CUTOFF" -r /tmp/lnl-req
 
 # Lakehouse packages: DuckDB 1.5.x until the 2.0 upgrade phase, dbt, Dagster.
 COPY lakehouse/jupyter/requirements-lake.txt /tmp/lake-requirements.txt
-RUN pip install --no-cache-dir --uploaded-prior-to "$PIP_CUTOFF" -r /tmp/lake-requirements.txt
+# dagster-dbt asks for sqlglot[rs], which also brings sqlglotrs: unmaintained, and sqlglot warns about it on every
+# import. The same extra brings its replacement, sqlglotc, which sqlglot uses once sqlglotrs is gone
+# (acceptance/test_image_packages.py).
+RUN pip install --no-cache-dir --uploaded-prior-to "$PIP_CUTOFF" -r /tmp/lake-requirements.txt \
+ && pip uninstall -y sqlglotrs
 
 # DuckDB extensions installed at build time, so a running container never needs the network for them.
 RUN python -c "import duckdb; c = duckdb.connect(); c.execute('INSTALL ducklake'); c.execute('INSTALL postgres')"
