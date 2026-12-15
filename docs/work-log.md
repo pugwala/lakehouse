@@ -2,7 +2,9 @@
 
 # Home Lakehouse Work Log
 
-Updated Nov 7, 2026 · @wrolfgar
+Updated Dec 15, 2026 · @wrolfgar
+
+Two entries from 2026-11-12, about a separate private repo, are only in the live doc.
 
 ## How to use this log
 
@@ -24,7 +26,7 @@ Everything is reached through the VM's Tailscale name from any device on wrolfga
 | SSH to the VM | `ssh lakehouse` (Mac `~/.ssh/config`) | User `claude`, SSH key from the Mac |
 | VM addresses | Tailscale <tailnet-ip> (`<tailnet-host>`); LAN <vm-lan-ip> |  |
 | Proxmox | https://<proxmox-host-ip>:8006, VM 140 |  |
-| Code | GitHub `pugwala/lakehouse` (course 2, `main`; course 1 is the submodule `course1/` = `pugwala/homelake` at `course1-v1.3`). The live stack runs from it (since 2026-11-03); the frozen old branch is `pugwala/lunch-and-learn-data-cleansing`, branch `duckdb-lakehouse` | Pushes as `pugwala` |
+| Code | GitHub `pugwala/lakehouse` (course 2, `main`; course 1 is the submodule `course1/` = `pugwala/homelake` at `course1-v1.4`). The live stack runs from it (since 2026-11-03); the frozen old branch is `pugwala/lunch-and-learn-data-cleansing`, branch `duckdb-lakehouse` | Pushes as `pugwala` |
 | Status snapshot | [Home Lakehouse Handoff](https://claude.ai/artifact/2Ee11DTfMk8kLEoLtR7d3U) |  |
 
 **Read a secret, in your own SSH session (never in chat):**
@@ -47,7 +49,7 @@ cd ~/lakehouse/lakehouse && docker compose --profile core exec -T jupyter pytest
 
 ## Up next
 
-**Now:** Priorities 1 to 8 and 4b are done. The dataset expansion is complete: all twelve chunks, with the world sessions (chunk 11) done on 2026-11-04. The MCP server has twelve tools (architecture v3.3). Course 2 runs from its own repo, `pugwala/lakehouse`, with course 1 pinned as a submodule. The how-to document (9) is written: How to Use the Home Lakehouse. Next: the enterprise tracks run at the agency workspace (needs wrolfgar there). Waiting for wrolfgar: the AI and Lakehouse operating-system models, whose scope he hasn't defined yet. TrueNAS is on hold.
+**Now:** Priorities 1 to 8 and 4b are done. The dataset expansion is complete: all twelve chunks, with the world sessions (chunk 11) done on 2026-11-04. The MCP server has twelve tools (architecture v3.4). Course 2 runs from its own repo, `pugwala/lakehouse`, with course 1 pinned as a submodule. The how-to document (9) is written: How to Use the Home Lakehouse. Next: the enterprise tracks run at the agency workspace (needs wrolfgar there). Waiting for wrolfgar: the AI and Lakehouse operating-system models, whose scope he hasn't defined yet. TrueNAS is on hold.
 
 - [x] Steps 1 to 5 of the recovery plan (see the entries below), the Handoff doc update, and the `core-plus-dagster` snapshot
 - [x] Passwordless sudo: kept permanently by wrolfgar's decision
@@ -81,7 +83,8 @@ cd ~/lakehouse/lakehouse && docker compose --profile core exec -T jupyter pytest
 - [x] Alerts delivered by self-hosted ntfy (wrolfgar's choice), built and green 2026-10-26 20:07 CDT, uncommitted
 - [x] Commit the ntfy alerting once wrolfgar approves
 - [x] wrolfgar: set up the ntfy phone app (README, Monitoring and alerting, On the phone), then a test notification to lakehouse-alerts
-- [ ] DuckDB 2.0.1 not released yet (only a dev build, 2026-10-22): recheck later
+- [ ] DuckDB 2.0: 2.0.1 shipped 2026-11-20, but Cube v1.8.42 still bundles 1.5.6 (checked 2026-12-15). Recheck Cube's releases, and fix the two calls 2.0.1 rejects first
+- [ ] Cube to v1.8.27 or later: it bundles DuckDB 1.5.6, which ends the 1.5.5 exception (found 2026-12-15)
 - [ ] GitHub code search: still not indexed (control word offender\_number: 0 hits, 2026-10-26 19:40 CDT); recheck later
 - [x] Ops 1: DuckLake housekeeping (weekly; expire snapshots older than 30 days, clean old files, merge small files; metric + alert)
 - [x] Ops 2: CI on GitHub (bats, dbt sandbox, promtool/amtool, docstrings, dagster definitions validate; no secrets)
@@ -131,6 +134,49 @@ cd ~/lakehouse/lakehouse && docker compose --profile core exec -T jupyter pytest
 - [ ] Python mini-course between course 1 and course 2 (wrolfgar, 2026-11-04): the Python behind course 1's cleaning, for students completely new to Python, value first and then the how. Parts 0 (Open the Box, c4a2150), 1 (Strings, a8917cc) and 2 (Lists, Dictionaries and Loops, 0d7a639) built 2026-11-04, parts 3 (pandas, 53289d4), 4 (Patterns, 0ed3a48) and 5 (Your Own Session 2, 37c9e00) on 2026-11-05, in homelake. All six parts built; tagged course1-v1.4 and course 2's pin moved there on 2026-11-05 (lakehouse 0c4b75d).
 - [ ] Site probe also fetches one of each page's scripts, so a blank page alerts (found 2026-11-07 with the OpenMetadata fix)
 - [x] Common names, chunk 2: famous villains (Joker, Magneto, Loki, ...) in the world, famous heroes as heroes and frequent; rebuild the world lake; regenerate the sessions' answer keys
+
+## 2026-12-15 · Recheck of course 2 and the repos
+
+**Result:** course 2, course 1 and the submodule pin were in step on GitHub, with CI green. Four things were out of date and are fixed: two Databricks statements in the enterprise track, counts and pins in the docs, the note on Cube's DuckDB, and the gate for the DuckDB 2.0 upgrade.
+
+**What we found:**
+
+- **Enterprise track.** Notebook 05 called anomaly detection a Public Preview; it has been generally available since 2026-10-29. Notebook 03 said a pipeline update can undo a mask or filter set with `ALTER`. Since pipelines release 2025.29 it resets only what the definition sets and keeps the rest.
+- **DuckDB 2.0.** 2.0.1 shipped 2026-11-20, so the old gate had passed, but Cube's newest release (v1.8.42, 2026-12-14) bundles DuckDB 1.5.6 and couldn't read the upgraded lake. `lakehouse/tests` on 2.0.1, started from a good handoff, gave 166 passed, 2 failed and 101 errors. The causes are `con.execute(...).arrow()`, which is gone, and `con.register()` after an unread `execute()` in course 1's `lnl/publish.py`.
+- **Cube.** It has bundled DuckDB 1.5.6 since v1.8.27 (2026-11-17), the condition the README set for dropping the 1.5.5 exception.
+- **Docs.** The bats count was 71 in four places (it is 73), the Handoff listed 22 of the 25 services, and this log's Quick reference still gave the course 1 pin as v1.3.
+
+**What we did:** corrected both notebooks, the two READMEs, and the Handoff, How-To, Plan and Work Log with their snapshots. No running code and no pin changed.
+
+**What verified it:** this ran in a cloud session, not on the VM. Every Databricks SDK object and call the track uses builds on `databricks-sdk` 0.176. On the current pins `lakehouse/tests` gave 264 passed; the other 5 need the DuckLake extension, which that sandbox can't download. The live stack was neither touched nor checked.
+
+**Still open:** the Cube upgrade and the two DuckDB 2.0 code fixes (on the VM, test first), and the first run of both enterprise tracks on the workspace.
+
+## 2026-11-22 · sqlglotrs out of the Jupyter image
+
+**Result:** the Jupyter image no longer carries `sqlglotrs`, so `import sqlglot` stops warning that it is deprecated; sqlglot uses `sqlglotc` instead. Commit c3748b9, pushed to main on wrolfgar's OK.
+
+**Why:** wrolfgar: "remove sqlglotrs", after the health scan found the warning in `test_sql.py`.
+
+**What we found:** `dagster-dbt` 0.29.26 asks for `sqlglot[rs]`, and that extra installs both `sqlglotrs` 0.13.0 and `sqlglotc` 30.22.0. `sqlglotc` has no module of its own: it puts compiled copies of sqlglot's modules beside them. The live `jupyter` and Dagster containers showed a bare image ID rather than `lnl-jupyter:local`, but their `pip freeze` matched the tagged image exactly, so it was only a digest difference, not older packages.
+
+**What we did:** test first: `acceptance/test_image_packages.py` (3 tests; the two about `sqlglotrs` red). Rehearsed `pip uninstall -y sqlglotrs` in a throwaway container: `pip check` unchanged (only the accepted protobuf conflict), `dagster_dbt` imports clean. Added the uninstall to the lake-packages `RUN` in `jupyter/Dockerfile`, rebuilt, and recreated `jupyter`, `dagster-webserver`, `dagster-daemon` and `analyst-jupyter` with `--no-deps` (no Dagster run was in progress). Updated `lakehouse/README.md`, and the acceptance count in the How-To and Handoff docs and their snapshots.
+
+**What verified it:** the new image's `pip freeze` differs from the old only by `sqlglotrs`. New tests 3 of 3, `lakehouse/tests` 269 passed, acceptance 454 of 454 with no warnings, `checks.sh` all passed, `dagster_dbt` imports clean in the daemon with warnings as errors. `tieback_check` clean.
+
+**Still open:** nothing.
+
+## 2026-11-22 · Health scan of both repos
+
+**Result:** both repos and the live stack are healthy; the only things needing fixes were stale test counts in two docs and leftover caches in homelake.
+
+**What we found:** both clones were level with GitHub, and the last GitHub runs (lakehouse-ci, tieback-check) were green. All 23 containers were up and healthy. The How-To and Handoff still gave the 2026-11-04 test counts (235 offline, 431 acceptance). homelake had an untracked `lakehouse/` folder holding only old `__pycache__` files. The Jupyter image carries `sqlglotrs`, which nothing requires and which prints a deprecation warning in `test_sql.py`; its replacement `sqlglotc` is already installed.
+
+**What we did:** ran `lakehouse/ci/checks.sh`, `pytest lakehouse/tests` and `pytest lakehouse/acceptance` in the Jupyter container, `bootstrap.sh --check`, and homelake's `tests/` (with `PYTHONPATH=/repo`). Deleted homelake's stray caches. Updated the counts and dates in the How-To and Handoff docs and their snapshots in `docs/` (commit fe6927c, pushed to main on wrolfgar's OK).
+
+**What verified it:** `checks.sh` 17 of 17, `lakehouse/tests` 269 passed, acceptance 451 of 451, `bootstrap.sh --check` all passed, homelake 73 passed. `tieback_check` clean, no tailnet names in the staged diff.
+
+**Still open:** done in the entry above: drop `sqlglotrs` from the Jupyter image (needs a rebuild).
 
 ## 2026-11-07 · The agent finds the costliest fights and who fought in them
 

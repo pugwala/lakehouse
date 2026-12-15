@@ -72,5 +72,6 @@ The point of the track is to apply it to a few real tables. When you get there:
 ## What's been tested
 
 - The delivery handoff runs for real in `lakehouse/tests/test_enterprise_track.py`: course 1 stages the deliveries into a folder standing in for the volume, and course 2 lands them, refusing any that isn't listed or whose fingerprint changed. The same tests check every notebook's helpers and settings exist and that nothing here imports course 1's code.
-- Every Databricks SDK call, field and setting was checked against `databricks-sdk` 0.145, (in course 1, before the split), and the bundle's resources against the bundle schema.
+- Every Databricks SDK call, field and setting was checked against `databricks-sdk` 0.176 on 2026-12-15 (and 0.145 before that). The bundle's resources were checked against the bundle schema in October 2026, not since.
+- Feature status (preview or generally available) was checked against the Databricks release notes through November 2026. A government-cloud workspace can trail them; `00_preflight` shows what yours has.
 - **Nothing in this track has run on a Databricks workspace yet.** Expect a few rough edges the first time through, and run it yourself before you teach it.

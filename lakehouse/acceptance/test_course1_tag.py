@@ -4,7 +4,7 @@
 
 lakehouse/tests/test_course1_pin.py checks that course 1 lives only in the submodule course1/ and that everything
 finds it there. This checks the pin itself, which needs git (the CI sandbox is a plain copy): the commit this repo
-records for course1/ is the commit of homelake's tag course1-v1.0 (course1_addon.COURSE1_TAG), and the checked-out
+records for course1/ is the commit of homelake's tag named in course1_addon.COURSE1_TAG, and the checked-out
 submodule is at that commit, with no tracked file changed (running course 1's code leaves __pycache__/ in it).
 """
 import subprocess

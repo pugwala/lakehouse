@@ -2,7 +2,7 @@
 
 # How to Use the Home Lakehouse
 
-Updated Nov 22, 2026 · @wrolfgar
+Updated Dec 15, 2026 · @wrolfgar
 
 ## Start here
 
@@ -315,7 +315,7 @@ bash ~/lakehouse/lakehouse/scripts/bootstrap.sh --check  # is everything in step
 | `ci/checks.sh` | 17 checks | No | `bash lakehouse/ci/checks.sh`; GitHub runs it on every push |
 | Offline tests (`lakehouse/tests`) | 269 | No | `pytest lakehouse/tests` in the Jupyter container |
 | Acceptance (`lakehouse/acceptance`) | 454 | Yes | `pytest lakehouse/acceptance` in the Jupyter container, about 7 minutes |
-| Bootstrap (`bats`) | 71 | No | `bats lakehouse/tests/bootstrap.bats` |
+| Bootstrap (`bats`) | 73 | No | `bats lakehouse/tests/bootstrap.bats` |
 
 `daily_lake`'s parity step runs every offline test before it builds gold, so a failing test stops the load. Run all of `lakehouse/tests` before launching `daily_lake` by hand.
 

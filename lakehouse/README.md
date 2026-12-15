@@ -274,8 +274,8 @@ the rest). Which columns are restricted is decided in OpenMetadata, not here: se
 the model, a mask must be SQL (`mask: {sql: "'***'"}`); Cube's YAML compiler turns a bare `"***"` into null.
 
 Cube is pinned at v1.8.3, which bundles DuckDB **1.5.5**: a deliberate, read-only exception to "1.5.6 everywhere".
-No Cube release ships 1.5.6 yet, and the 1.6 line's DuckDB is too old to read the DuckLake catalog. Drop the
-exception when a Cube release bundles 1.5.6. After changing a model file, restart Cube:
+Cube has bundled 1.5.6 since v1.8.27 (2026-11-17; checked 2026-12-15), so the next Cube upgrade drops the exception;
+the 1.6 line's DuckDB is too old to read the DuckLake catalog. After changing a model file, restart Cube:
 `docker compose --profile core restart cube`.
 
 ### Superset: dashboards and SQL Lab
@@ -1128,7 +1128,7 @@ on a copy of the working tree (never `.env`, never dbt's `target/`), in about a 
 - **Static checks:** a virtualenv with the lakehouse's pins (installed only from releases before the image's
   `PIP_CUTOFF`); every Python file compiles and every YAML file parses; the docstring test; the SHACL shapes and
   SPARQL rules parse.
-- **The 71 bats tests,** and promtool and amtool on the monitoring config.
+- **The 79 bats tests (73 for `bootstrap.sh`, 6 for the restore drill),** and promtool and amtool on the monitoring config.
 - **`compose.yaml`** checked against a dummy `.env` (nothing printed).
 - **A sandbox lake:** publish course 1's handoff into a sandbox folder (it must match the lock byte for byte),
   load it, sync and simulate readiness, `dbt build` with every test, and the 19 parity checks, all on a
@@ -1144,7 +1144,7 @@ checks on a GitHub runner in about 2.5 minutes.
 | --- | --- |
 | Loader, 19 parity checks, DuckLake on Postgres, image build, Postgres roles | On the VM |
 | Dagster webserver and daemon with Postgres storage, their healthchecks, Caddy basic auth | On the VM |
-| `scripts/bootstrap.sh`: 71 bats tests (`bats lakehouse/tests/bootstrap.bats`, needs `apt install bats`), each shown to fail when the behaviour it covers is broken (`--help` by a relative path, from the repo root or the scripts folder, added 2026-11-04) | On the VM, with stub commands; never touches the live stack |
+| `scripts/bootstrap.sh`: 73 bats tests (`bats lakehouse/tests/bootstrap.bats`, needs `apt install bats`), each shown to fail when the behaviour it covers is broken (`--help` by a relative path, from the repo root or the scripts folder, added 2026-11-04) | On the VM, with stub commands; never touches the live stack |
 | dbt gold models and their tests (25 today), Dagster job (both jobs, plus the blocking check stopping gold) | Sandbox, against a plain DuckDB file |
 | Cube v1.8.3 over gold, read-only as `lake_ro`, restricted columns masked except for `restricted_reader`: 15 acceptance tests (`pytest lakehouse/acceptance/test_cube.py`); unmasking everyone made 8 of them fail | On the VM |
 | Superset 6.1.0 under `/superset`, Cube as its only database, the Trust Test and Custody dashboards (the world's dashboard is in `test_world_products.py`): 9 acceptance tests (`pytest lakehouse/acceptance/test_superset.py`); the only-Cube check was shown to fail with a decoy database added, the Custody chart checks failed before the dashboard existed, and `--check` exits 1 on a changed layout. `dashboards.py` waits and asks again when Superset answers 429 (too busy), and only then: 4 tests (`pytest lakehouse/tests/test_superset_retry.py`, no stack needed), 5 of 5 deliberate breaks caught | On the VM |
@@ -1205,6 +1205,13 @@ checks on a GitHub runner in about 2.5 minutes.
 Phases 0 to 6 are done: OpenMetadata holds the glossary and the sensitivity tags, the tags drive Cube's masks,
 Fuseki serves the same meaning as SPARQL, and Prometheus, Grafana and Alertmanager watch the platform, the pipeline
 and the data, with a nightly catalog backup. Alerts go to a self-hosted ntfy server on the tailnet, and from there to the phone. Phase 7, upgrades,
-has started: every image is pinned. DuckDB 2.0 and DuckLake 1.1 wait for DuckDB 2.0.1 to be out at least two weeks
-(2.0.0 shipped 2026-10-21), with a Proxmox snapshot first, since older DuckDB can't read 2.0 files. See the plan
-document for the order and the reasoning.
+has started: every image is pinned. DuckDB 2.0.1 is out (2026-11-20), but DuckDB 2.0 and DuckLake 1.1 still
+wait, checked 2026-12-15, for two things:
+
+- **Cube.** Its newest release, v1.8.42, bundles DuckDB 1.5.6, and older DuckDB can't read 2.0 files. Upgrading the
+  lake first would cut off Cube, and with it Superset, the MCP server and the analyst path.
+- **Two calls in our code that 2.0.1 rejects.** `con.execute(...).arrow()` is gone (`universe/core.py`, `fights.py`,
+  `courts.py`, `bench.py` and two tests), and `con.register()` right after an unread `execute()` raises
+  `ResourceInUseException` (course 1's `lnl/publish.py`, so that fix needs a new course 1 tag).
+
+Take a Proxmox snapshot first. See the plan document for the order and the reasoning.
