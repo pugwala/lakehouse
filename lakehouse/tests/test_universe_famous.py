@@ -1,12 +1,12 @@
 """The expanded world's famous cast (common names, chunk 2, 2026-11-07): the heroes and villains everyone knows.
     pytest lakehouse/tests/test_universe_famous.py     # inside the jupyter container; needs the lake (silver)
 
-Ian: queries are only meaningful for teaching if they answer with names people know. So the world casts famous
+wrolfgar: queries are only meaningful for teaching if they answer with names people know. So the world casts famous
 heroes (SUPERMAN, WONDER WOMAN, WOLVERINE, ...) and villains (JOKER, MAGNETO, LOKI, ...) as regulars: each is one new
 hero or new villain (the first of each block, so every scale has them), born 1955-1980 so most are active by the
 late 1990s, kept out of the uniform draws and placed instead as the lead hero or lead villain of a share of fights,
 the better known more often. One scale-S build is made into a temporary folder and checked:
-  - the cast lists hold the names Ian asked for, each once, in the world's upper-case style;
+  - the cast lists hold the names wrolfgar asked for, each once, in the world's upper-case style;
   - each famous name is exactly one new person of the right role (course 1's offenders keep their aliases, so a
     copycat SUPERMAN among today's villains is still there), born 1955-1980, holding a power;
   - every famous person fights, the famous heroes go on missions too, and the famous top the charts: the ten heroes
@@ -44,7 +44,7 @@ def rows(con, sql):
 
 
 def test_the_cast_lists_hold_the_names_asked_for():
-    """Heroes and villains, each list of distinct upper-case names, with Ian's six, and no name on both lists."""
+    """Heroes and villains, each list of distinct upper-case names, with wrolfgar's six, and no name on both lists."""
     for role in ("hero", "villain"):
         cast = world.FAMOUS[role]
         assert len(cast) >= 20 and len(set(cast)) == len(cast), role

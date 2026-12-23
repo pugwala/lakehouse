@@ -20,7 +20,7 @@ I confirmed the core path works before writing this. The generator builds 100,00
 
 ## Where it stands (November 4, 2026)
 
-Phases 0 to 6 are built and running, Phase 7 waits on Cube (DuckDB 2.0.1 shipped November 20, but Cube still bundles 1.5.6, checked December 15), and a Phase 8 the original plan didn't have, the expanded world, is complete: all twelve chunks, the last (four world sessions) on November 4. The approved model is built, and on November 3 the scale-up to L was benchmarked in a scratch lake of its own. On November 2 the course 1 / course 2 boundary was built: the lake now lands course 1's frozen, checked output instead of running course 1's code. How to use all of it is in [How to Use the Home Lakehouse](https://claude.ai/artifact/TzBHFecVGL9oyzYKAZP9Ar). The phase sections below are the plan as written; this table says what was actually built.
+Phases 0 to 6 are built and running, Phase 7 waits on Cube (DuckDB 2.0.1 shipped November 20, but Cube still bundles 1.5.6, checked December 23), and a Phase 8 the original plan didn't have, the expanded world, is complete: all twelve chunks, the last (four world sessions) on November 4. The approved model is built, and on November 3 the scale-up to L was benchmarked in a scratch lake of its own. On November 2 the course 1 / course 2 boundary was built: the lake now lands course 1's frozen, checked output instead of running course 1's code. How to use all of it is in [How to Use the Home Lakehouse](https://claude.ai/artifact/TzBHFecVGL9oyzYKAZP9Ar). The phase sections below are the plan as written; this table says what was actually built.
 
 | Phase | Status | As built, where it differs from the plan |
 | --- | --- | --- |
@@ -30,8 +30,8 @@ Phases 0 to 6 are built and running, Phase 7 waits on Cube (DuckDB 2.0.1 shipped
 | 3. Run the notebooks | Done | The seven notebooks run in the lab and, while the course 1 add-on is on (LAKEHOUSE\_COURSE1, on by default), weekly in `notebook_smoke` |
 | 4. Query layer | Done | Cube attaches DuckLake read-only through `initSql`, so no serving file was needed. Superset and the MCP agent go through Cube; only engineering attaches to DuckLake directly |
 | 5. Semantic and ontology stack | Done | Masks in Cube come from OpenMetadata's Restricted tags (`sync_masks.py`). The glossary and column tags go to Fuseki as RDF, with SPARQL deduction rules and SHACL shapes for the business rules. Since November 2 every table and column is also tagged automatically as data lands (Governance such as CJIS and PII, PIIType, Source, Layer, Refresh) |
-| 6. Monitoring and alerting | Done | Prometheus, Grafana and Alertmanager in the VM's own monitoring profile. Alerts go to a self-hosted ntfy server on the phone, not PagerDuty |
-| 7. Upgrades | Waiting | DuckDB 2.0 waits for a Cube release that bundles DuckDB 2.x and for two small code fixes (checked December 15); k3s not started |
+| 6. Monitoring and alerting | Done | Prometheus, Grafana and Alertmanager in the VM's own monitoring profile. Alerts go to a self-hosted ntfy server on the phone, not PagerDuty. Not built: the Proxmox host row and its "VM down" alert. Everything that watches the VM runs on the VM, so nothing in this build reports it when the VM itself is down |
+| 7. Upgrades | Waiting | DuckDB 2.0 waits for a Cube release that bundles DuckDB 2.x and for two small code fixes (checked December 23); k3s not started |
 | 8. The expanded world | Complete: chunks 0 to 11 and the incident reports; L benchmarked in a scratch lake | See Phase 8 below |
 
 Built beyond the plan:
@@ -255,7 +255,7 @@ Steps:
 
 ## Phase 7: Upgrades (optional, 1 to 2 sessions)
 
-- **DuckDB 2.0 + DuckLake 1.1**, once Cube bundles DuckDB 2.x (2.0.1 shipped November 20; Cube v1.8.42 still bundles 1.5.6). Before that, replace the two calls 2.0.1 rejects; lakehouse/README.md lists them. Take a vzdump and a catalog dump first. Files written by 2.0 can't be read by older DuckDB, so upgrade every container's DuckDB in one change. Then try the Quack client-server mode, which listens on localhost by default and wants a TLS proxy for remote access.
+- **DuckDB 2.0 + DuckLake 1.1**, once Cube bundles DuckDB 2.x (2.0.1 shipped November 20; Cube v1.8.47 still bundles 1.5.6). Before that, replace the two calls 2.0.1 rejects; lakehouse/README.md lists them. Take a vzdump and a catalog dump first. Files written by 2.0 can't be read by older DuckDB, so upgrade every container's DuckDB in one change. Then try the Quack client-server mode, which listens on localhost by default and wants a TLS proxy for remote access.
 - **k3s**, if you want Kubernetes practice. Convert the Compose file with Kompose as a starting point, use the OpenMetadata Helm chart, and keep `/lake` as a hostPath or local-path volume. Expect this to be more work than everything in Phase 1.
 
 ## Phase 8: The expanded world (12 chunks, started October 28)

@@ -441,7 +441,7 @@ docker compose --profile core exec -T jupyter python lakehouse/openmetadata/om_t
 
 Add `--check` to either to see what differs without writing. `scripts/bootstrap.sh` runs both too.
 
-Tagging a column Restricted also changes what Cube masks: `bootstrap.sh` rewrites the Cube model and restarts Cube; review `git diff lakehouse/cube/model/` and commit it. Until then, the daily run's `cube_masks_match_openmetadata` check warns.
+Tagging a column Restricted also changes what Cube masks: `bootstrap.sh` rewrites the Cube model and restarts Cube; review `git diff lakehouse/cube/model/` and commit it. Until then, the daily run's `cube_masks_match_openmetadata` check warns. If another cube, a measure or a view serves the column, the script can't fix that on its own: it names the member and fails, and you mask it, drop it or untag the column.
 
 ## Business rules
 

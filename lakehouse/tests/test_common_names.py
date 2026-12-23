@@ -1,7 +1,7 @@
 """Heroes and villains by their common names (2026-11-07): SQL and the AI agent can say SUPERMAN or JOKER, not a SID.
     pytest -q lakehouse/tests/test_common_names.py     # no stack needed: CI runs this
 
-Ian: queries that answer only with SIDs are meaningless for teaching. A hero's or villain's alias is their common
+wrolfgar: queries that answer only with SIDs are meaningless for teaching. A hero's or villain's alias is their common
 name, public like a stage name; their real name, birth date and SID stay restricted. world_gold.dim_person carries it
 as common_name (tests/test_world_lake.py checks the rows), and these tests check the model files around it:
   - Cube's world_people cube reads it from world_gold.dim_person, and the views about people (fight_participants,

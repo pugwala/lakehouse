@@ -191,7 +191,7 @@ Start in OpenMetadata to find a table and learn what it means; use Fuseki when y
 | What | How much (Nov 4, 2026) | Comes from |
 | --- | --- | --- |
 | Lake tables, with columns, types and descriptions | 76 | The lake, plus dbt's descriptions |
-| Glossary terms, with synonyms and typed relations | 28 | `glossary/glossary.yml` |
+| Glossary terms, with synonyms and typed relations | 29 (Dec 23) | `glossary/glossary.yml` |
 | Tag families: Governance, PIIType, Source, Layer, Refresh, Sensitivity, PII, Lakehouse | 8 | The tagger, dbt and the glossary |
 | Lineage edges, table to table | 120 | dbt, marked `DbtLineage` |
 | Domains, data products and contracts | 3, 5 and 7 | `products/*.yml` and dbt's contracts |
@@ -206,7 +206,7 @@ To find data:
 
 **Tags arrive on their own.** As data lands, the tagger tags every table and column: CJIS (and PII when a column holds personal data), the kind of personal data (`PIIType.BirthDate`, `PIIType.FreeText` and so on), the source, the layer and the refresh. Its record is in `ops.table_tags` and `ops.column_tags`.
 
-**Fuseki** (`/fuseki/`) serves the same meaning as RDF, at `<tailnet-host>`. Reading needs no login. Its graphs: the glossary as SKOS with the tables and tags, the 12 business rules, the data products as DCAT with the business inputs each waits on, and the deductions' results. A first query, every term and its synonyms:
+**Fuseki** (`/fuseki/`) serves the same meaning as RDF, at `<tailnet-host>`. Reading needs no login. Its graphs: the glossary as SKOS with the tables and tags, the 13 business rules, the data products as DCAT with the business inputs each waits on, and the deductions' results. A first query, every term and its synonyms:
 
 ```sparql
 PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
@@ -387,11 +387,11 @@ The world's monthly jobs run the same way on the 1st: `world_refresh` at 04:30 a
 
 | Check | Where | What it tells you |
 | --- | --- | --- |
-| Quality scorecard | `gold.dq_scorecard`; Cube view `dq_scorecard` | Pass rate per dimension, column and rule: completeness, conformity, validity, consistency, uniqueness, timeliness |
+| Quality scorecard | `gold.dq_scorecard`; Cube view `dq_scorecard` | Pass rate per dimension, column and rule: completeness, conformity (is it in the right shape?), validity (is it an allowed value?), consistency, uniqueness, timeliness |
 | Flagged values (course 1's data) | `silver.hero_offenders_exceptions` | One row per value a rule flagged: unmapped codes, failed conversions, impossible birth dates, offense and violence conflicts |
 | Flagged values (the world) | Cube view `world_exceptions`; the agent's `data_quality` | Counts by table and kind of problem |
 | dbt tests | The `daily_lake` dbt step in Dagster | Which test failed, on which model and column |
-| Business rules | The run's rule-check step; the agent's `business_rules` | Which of the 12 rules hold today |
+| Business rules | The run's rule-check step; the agent's `business_rules` | Which of the 13 rules hold today |
 | Final or provisional | Cube view `period_readiness`; `closes.py status` | Each product's month-ends, and who they still wait on |
 
 A quick look at quality by dimension, in a notebook:

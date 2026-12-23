@@ -2,7 +2,7 @@
 #   cp .env.example .env   (then set every CHANGE_ME)
 #   docker compose --profile core up -d --build
 #   bash scripts/set-dagster-ui-password.sh   (once, before the first up)
-# Later phases add services under the governance and monitoring profiles.
+# Every service is in the core profile, governance and monitoring included; load-lake is a one-shot loader.
 name: lakehouse
 
 x-lake-env: &lake-env
@@ -189,8 +189,8 @@ services:
 
   # Semantic layer: the governed query path over gold, with a Postgres-wire SQL API on cube:15432 for Superset
   # and other tools. Reads DuckLake read-only as lake_ro (cube/cube.js). v1.8.3 bundles DuckDB 1.5.5, a read-only
-  # exception to "1.5.6 everywhere": no Cube release ships 1.5.6 yet, and the 1.6 line's DuckDB is too old to read
-  # the catalog. Checked by acceptance/test_cube.py.
+  # exception to "1.5.6 everywhere". Cube v1.8.27 (2026-11-17) and later bundle 1.5.6, so a tested bump of CUBE_TAG
+  # would end the exception; the 1.6 line's DuckDB is too old to read the catalog. Checked by acceptance/test_cube.py.
   cube:
     profiles: [core]
     image: cubejs/cube:${CUBE_TAG:-v1.8.3}
@@ -313,7 +313,7 @@ services:
       retries: 10
       start_period: 120s
 
-  # MCP server: query_metric over Cube's REST API, define_term over OpenMetadata's glossary (see mcp/server.py).
+  # MCP server: twelve read-only tools over Cube, OpenMetadata, Fuseki, Prometheus and Dagster (see mcp/server.py).
   # Holds no lake credentials: its bearer token, Cube's API secret and a read-only OpenMetadata account.
   # Served at https://<LAKE_TS_HOST>/mcp through Caddy. Checked by acceptance/test_mcp.py.
   mcp:

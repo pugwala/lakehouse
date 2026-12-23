@@ -51,7 +51,7 @@ def test_refuses_requests_without_the_right_token(token):
 
 def test_a_browser_gets_a_page_that_explains_the_401():
     """Opened in a browser, /mcp is still refused (401), but as a short page saying the server is up and is for
-    Claude Code, not a raw JSON error that looks like something broke (Ian, 2026-11-07)."""
+    Claude Code, not a raw JSON error that looks like something broke (wrolfgar, 2026-11-07)."""
     r = requests.get(MCP, headers={"Accept": "text/html,application/xhtml+xml,*/*;q=0.8"}, timeout=30)
     assert r.status_code == 401
     assert r.headers["content-type"].startswith("text/html")

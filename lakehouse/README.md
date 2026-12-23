@@ -26,7 +26,7 @@ cleansing the class uses, so every number matches the Facilitator Guide. dbt bui
 | `orchestration/` | Dagster definitions and instance config |
 | `scripts/set-dagster-ui-password.sh` | Puts a login in front of the Dagster UI (it has none of its own) |
 | `scripts/stage_model.py` | Stages session 7's embedding model on the lake disk at a pinned revision (bootstrap.sh runs it) |
-| `mcp/` | The MCP server (`server.py`, Dockerfile, pinned requirements): `list_metrics` and `query_metric` over Cube, `define_term` over OpenMetadata's glossary |
+| `mcp/` | The MCP server (`server.py`, Dockerfile, pinned requirements): twelve read-only tools over Cube (metrics, reports, quality), OpenMetadata (glossary, tables, tags, lineage), Fuseki (rules, products), Prometheus and Dagster (health, runs) |
 | `openmetadata/` | `setup_admin.py` (replaces the default admin password, creates the read-only `mcp-reader`) `om_sync.py` (pushes the glossary, the Sensitivity tags and every lake table into OpenMetadata) and `om_to_rdf.py` (publishes that meaning to Fuseki as RDF) |
 | `monitoring/` | Prometheus config, probe targets and alert rules (`prometheus/`), Alertmanager config (`alertmanager/`), blackbox modules (`blackbox/`), Grafana provisioning, the Home Lakehouse dashboard and `set_home.py` (`grafana/`) |
 | `ntfy/` | ntfy, where alerts go: `server.yml` (deny-all, which user may do what), `start.sh` (declares the users from `.env`), `templates/lakehouse.yml` (the notification and its priority) |
@@ -39,8 +39,8 @@ cleansing the class uses, so every number matches the Facilitator Guide. dbt bui
 | `runbooks/` | One page per alert (what it means, what to check, how to fix it, when it clears), linked from each rule's `runbook_url` and from the ntfy notification |
 | `backup/backup.sh` | The nightly catalog backup: `pg_dump` of every app database, checked, 14 days kept |
 | `fuseki/` | Apache Jena Fuseki 6.2.0, built from Apache's verified release: `Dockerfile`, `config.ttl` (one dataset; writes need the writer user), `shiro.ini` (no users; admin only inside the container), `start.sh` |
-| `cube/sync_masks.py` | Makes Cube mask exactly the columns OpenMetadata tags `Sensitivity.Restricted` |
-| `glossary/glossary.yml` | The glossary: 27 terms (15 for the course's data, 12 for the expanded world) with definitions, synonyms, columns, metrics and typed relations, and the rulebook (12 rules); `om_sync.py` loads it into OpenMetadata |
+| `cube/sync_masks.py` | Makes `offender_records` mask exactly the columns OpenMetadata tags `Sensitivity.Restricted`, and fails, naming the member, when any other cube, measure or view serves one unmasked |
+| `glossary/glossary.yml` | The glossary: 29 terms (15 for the course's data, 14 for the expanded world) with definitions, synonyms, columns, metrics and typed relations, and the rulebook (13 rules); `om_sync.py` loads it into OpenMetadata |
 | `universe/` | The expanded world's generator (dataset expansion, complete: people, places, fights, charges, missions and incident reports, their mess with answer keys, and their lake layers in `dbt/models/world`): one random stream per table chunk, Parquet chunks written in parallel, the S/M/L knob, a fingerprinted manifest, and the check that the course's 100,000 records never change. See [The expanded world](#the-expanded-world) |
 | `08_from_lake.ipynb` | Session 8 for the lakehouse: the Trust Test answered in SQL over silver, checked against `gold.trust_test` |
 | `sessions/` | Course 2's four world sessions (chunk 11): duplicate people, dates that lie, links that break, and finding the names in free text, on the world's messy files, every exercise checked against the answer keys by `sessions/check.py`. See [`sessions/README.md`](sessions/README.md) |
@@ -58,7 +58,7 @@ cleansing the class uses, so every number matches the Facilitator Guide. dbt bui
 | `gold.dim_unit`, `gold.dim_offense`, `gold.dim_stg_group` | Dimensions from the reference data |
 | `gold.dim_person` | One row per known person (SID): record count, first and latest sentence date, repeat, concurrent records. Derived facts only, no personal data |
 | `gold.fct_offender_record` | One row per record: keys, codes, measures, `exception_count`. No names, aliases, notes or date of birth. Race, religion and STG columns carry `meta.sensitivity: restricted` for the semantic layer to mask |
-| `gold.dq_scorecard` | Score per dimension × column × rule for the latest load: completeness, conformity, validity, consistency, uniqueness, timeliness. Accuracy isn't scored (no ground truth) |
+| `gold.dq_scorecard` | Score per dimension × column × rule for the latest load: completeness, conformity, validity, consistency, uniqueness, timeliness. Dimensions follow course 1's handout: a value that couldn't be read as its type fails conformity, one that isn't an allowed value (a code not in the reference data, a time like 25:10) fails validity. Accuracy isn't scored (no ground truth) |
 | `ops.load_runs` | One row per load: counts, seconds, DuckLake snapshot ID |
 | `mart_custody.custody_snapshot_monthly` | The custody mart: one row per offender record per month-end it is open, carrying the SID (4.24 M rows, Oct 1996 to the last complete month). Enforced dbt contract |
 | `mart_custody.snapshot_coverage` | One row saying what the snapshot covers and leaves out (records with no sentence or release date). Enforced dbt contract |
@@ -77,8 +77,8 @@ load_lake ──► parity check (blocking) ──► dbt build (gold, then mart
 - **dbt test at `warn` severity fails** (reference lookups, the 95% quality floor) → recorded, the run succeeds.
   The floor fires today on `disciplinary_points` completeness (94.15%): blanks plus `N/A`.
 - **`openmetadata/lake`** runs `om_sync.py`, so OpenMetadata knows today's tables. Its non-blocking check,
-  `cube_masks_match_openmetadata`, warns when a steward has tagged a column Restricted that the Cube model doesn't
-  mask yet; fixing that (rewriting the model, restarting Cube) stays a reviewed `bootstrap.sh` step.
+  `cube_masks_match_openmetadata`, warns when a steward has tagged a column Restricted that Cube serves unmasked, on
+  any table; fixing that (rewriting the model, restarting Cube) stays a reviewed `bootstrap.sh` step.
 - **`fuseki/glossary`** runs `om_to_rdf.py`, so the SPARQL graphs carry the same day's meaning, then its non-blocking
   check `business_rules_hold` validates `ontology/shapes.ttl` and pushes the violations per rule to Prometheus.
 
@@ -422,6 +422,13 @@ or dropping a dimension's `mask:` to match. `bootstrap.sh` runs it and restarts 
 2. Run `scripts/bootstrap.sh` (or `docker compose --profile core exec -T -u "$(id -u):users" jupyter python
    lakehouse/cube/sync_masks.py`, then `docker compose --profile core restart cube`).
 3. Review `git diff lakehouse/cube/model/` and commit it. `bootstrap.sh --check` fails while the model is behind.
+
+Only `offender_records` is rewritten, but every table Cube serves is checked. If the column you tagged comes out of
+another cube, a measure or a view, the script names the member and fails (`1 restricted served UNMASKED:
+world_people.common_name (world_gold.dim_person.common_name)`), and the daily run's check warns. Then decide: give
+that member a `mask:` and an `access_policy` like `offender_records`' own, drop it from the model, or take the tag
+off. A view needs its own policy. Cube treats a view as a security boundary, so a mask on the cube underneath stops at
+it, and so does `public: false` on a member. Tests: `pytest -q lakehouse/tests/test_mask_coverage.py` (18, offline).
 
 ### Fuseki: SPARQL over the meaning
 

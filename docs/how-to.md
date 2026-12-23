@@ -143,7 +143,7 @@ Meaning lives in two places that agree: OpenMetadata for people, and Fuseki for 
 | What | How much | Comes from |
 | --- | --- | --- |
 | Lake tables, with columns, types and descriptions | 76 | The lake itself, plus dbt's descriptions |
-| Glossary terms, with synonyms, typed relations and the columns and metrics each maps to | 28 | `glossary/glossary.yml` |
+| Glossary terms, with synonyms, typed relations and the columns and metrics each maps to | 29 (Dec 23) | `glossary/glossary.yml` |
 | Tag families: Governance, PIIType, Source, Layer, Refresh, Sensitivity, PII, Lakehouse | 8 | The tagger (`tagging/`), dbt's `meta.sensitivity`, the glossary |
 | Lineage edges, table to table | 120 | dbt's manifest, marked `DbtLineage` |
 | Domains, data products and data contracts | 3 domains, 5 products, 7 contracts | `products/*.yml` and dbt's enforced contracts |
@@ -155,6 +155,8 @@ Meaning lives in two places that agree: OpenMetadata for people, and Fuseki for 
 1. Tag a column `Sensitivity.Restricted` in OpenMetadata.
 2. Run `scripts/bootstrap.sh`, or `cube/sync_masks.py` and then restart Cube.
 3. Review `git diff lakehouse/cube/model/` and commit it. `bootstrap.sh --check` fails until the model matches.
+
+The script rewrites `offender_records` only. If the column comes out of another cube, a measure or a view, it names that member and fails, and the daily run warns. Then mask it there (a view needs its own `access_policy`; it doesn't inherit the cube's mask), drop the member, or take the tag off.
 
 **Tags arrive on their own.** As data lands, the tagger tags every table and column:
 
@@ -168,7 +170,7 @@ The tagger's record is in `ops.table_tags` and `ops.column_tags`; the rules are 
 **Fuseki** (`/fuseki/`) serves the same meaning as RDF, at `<tailnet-host>`. Reads need no login. It holds four graphs:
 
 - **openmetadata** (2,384 triples): the glossary as SKOS, the tables and the tags.
-- **rulebook** (77 triples): the 12 business rules, each with its terms and what enforces it.
+- **rulebook** (87 triples): the 13 business rules, each with its terms and what enforces it.
 - **readiness** (38 triples): the data products as DCAT, and the business inputs each waits on.
 - **The deductions' results:** for example, which identifiers are pseudonymous.
 
