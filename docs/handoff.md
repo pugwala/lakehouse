@@ -21,7 +21,7 @@ As of 2026-11-07, 20:58 CST. Phases 0 to 6 are built and running; Phase 7 (upgra
 
 **Not done yet:**
 
-- DuckDB 2.0 + DuckLake 1.1 (Proxmox snapshot first). 2.0.1 is out and past its two weeks, but two things block it (checked 2026-12-15): Cube's newest release, v1.8.42, bundles DuckDB 1.5.6, and our code makes two calls 2.0.1 rejects (see lakehouse/README.md, last section).
+- DuckDB 2.0 + DuckLake 1.1 (Proxmox snapshot first). 2.0.1 is out and past its two weeks, but two things block it (checked 2026-12-23): Cube's newest release, v1.8.47, bundles DuckDB 1.5.6, and our code makes two calls 2.0.1 rejects (see lakehouse/README.md, last section).
 - A recheck of GitHub code search.
 - Clearing the pre-scrub session records (wrolfgar sees the list first).
 - The harmless `grpcio-status` pip warning in the jupyter image.

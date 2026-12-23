@@ -274,7 +274,7 @@ the rest). Which columns are restricted is decided in OpenMetadata, not here: se
 the model, a mask must be SQL (`mask: {sql: "'***'"}`); Cube's YAML compiler turns a bare `"***"` into null.
 
 Cube is pinned at v1.8.3, which bundles DuckDB **1.5.5**: a deliberate, read-only exception to "1.5.6 everywhere".
-Cube has bundled 1.5.6 since v1.8.27 (2026-11-17; checked 2026-12-15), so the next Cube upgrade drops the exception;
+Cube has bundled 1.5.6 since v1.8.27 (2026-11-17; checked 2026-12-23), so the next Cube upgrade drops the exception;
 the 1.6 line's DuckDB is too old to read the DuckLake catalog. After changing a model file, restart Cube:
 `docker compose --profile core restart cube`.
 
@@ -1215,9 +1215,9 @@ Phases 0 to 6 are done: OpenMetadata holds the glossary and the sensitivity tags
 Fuseki serves the same meaning as SPARQL, and Prometheus, Grafana and Alertmanager watch the platform, the pipeline
 and the data, with a nightly catalog backup. Alerts go to a self-hosted ntfy server on the tailnet, and from there to the phone. Phase 7, upgrades,
 has started: every image is pinned. DuckDB 2.0.1 is out (2026-11-20), but DuckDB 2.0 and DuckLake 1.1 still
-wait, checked 2026-12-15, for two things:
+wait, checked 2026-12-23, for two things:
 
-- **Cube.** Its newest release, v1.8.42, bundles DuckDB 1.5.6, and older DuckDB can't read 2.0 files. Upgrading the
+- **Cube.** Its newest release, v1.8.47, bundles DuckDB 1.5.6, and older DuckDB can't read 2.0 files. Upgrading the
   lake first would cut off Cube, and with it Superset, the MCP server and the analyst path.
 - **Two calls in our code that 2.0.1 rejects.** `con.execute(...).arrow()` is gone (`universe/core.py`, `fights.py`,
   `courts.py`, `bench.py` and two tests), and `con.register()` right after an unread `execute()` raises
