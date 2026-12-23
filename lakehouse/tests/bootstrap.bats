@@ -699,6 +699,14 @@ set_env()       { sed -i "/^$1=/d" "$ENV"; [ $# = 1 ] || echo "$1=$2" >> "$ENV";
   [[ $output == *"mask gender"* ]]
 }
 
+@test "fails, naming the member, when Cube serves a restricted column it can't mask, and still applies the new masks" {
+  FAKE_MASKS_OUT=$'Cube masks: updated (mask gender); restart cube to apply\nCube masks: 1 restricted served UNMASKED: world_people.common_name' FAKE_MASKS_EXIT=1
+  run_bootstrap
+  [ "$status" -eq 1 ]
+  [[ $output == *"FAIL"*"UNMASKED: world_people.common_name"* ]]
+  called "restart cube"
+}
+
 @test "--check fails when Cube's masks are behind OpenMetadata" {
   FAKE_MASKS_OUT="Cube masks: behind OpenMetadata (mask gender); run cube/sync_masks.py, then restart cube" FAKE_MASKS_EXIT=1
   run_bootstrap --check

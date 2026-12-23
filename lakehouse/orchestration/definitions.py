@@ -271,7 +271,8 @@ def run_script(*args: str) -> subprocess.CompletedProcess:
     description="The glossary, Sensitivity tags, the tagger's tags and every lake table in OpenMetadata "
                 "(om_sync.py).",
     check_specs=[dg.AssetCheckSpec(MASKS_CHECK, asset=OM_KEY, blocking=False,
-                                   description="Cube masks exactly the columns OpenMetadata tags Restricted")],
+                                   description="Every column OpenMetadata tags Restricted is masked wherever "
+                                               "Cube serves it")],
 )
 def openmetadata_lake(context: dg.AssetExecutionContext):
     """Sync OpenMetadata with the lake just built, then check (never rewrite) Cube's masks against its tags.
