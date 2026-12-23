@@ -1,10 +1,15 @@
 -- Data-quality scorecard for the latest load: one row per dimension x column x rule.
--- Dimensions follow the course: DAMA's six, with validity split into conformity and validity.
+-- Dimensions follow the course (its student handout, "Seven dimensions of data quality"): DAMA's six, with validity
+-- split into conformity ("is it in the right shape?") and validity ("is it an allowed value?"). A code that isn't in
+-- the reference data (V4, IN TRANSIT) or a time that can't exist (25:10) fails validity and goes to the data owner; a
+-- value that couldn't be read as its type (TBD, noon) fails conformity and gets a standardization rule. Scores are
+-- after cleansing, so a shape course 1 already fixes (9B to 09B) isn't a failure.
+-- tests/dq_dimensions_follow_the_course.sql holds this to the exceptions table.
 -- Accuracy is not scored: it needs ground truth this dataset doesn't have.
 {%- set metadata_cols = ['_run_id', '_ingested_at', '_source_file', '_seed', '_data_version'] %}
-{%- set conformity_cols = ['race', 'religion', 'stg_affiliation', 'offense_code', 'violence_code', 'unit_location',
-                           'disciplinary_points', 'restitution_owed', 'intake_time',
-                           'escape_risk', 'protective_custody', 'dampener_required'] %}
+{%- set reference_cols = ['race', 'religion', 'stg_affiliation', 'offense_code', 'violence_code', 'unit_location'] %}
+{%- set typed_cols = ['disciplinary_points', 'restitution_owed', 'intake_time',
+                      'escape_risk', 'protective_custody', 'dampener_required'] %}
 {%- set date_cols = ['date_of_birth', 'sentence_date', 'projected_release_date'] %}
 
 with bronze as (
@@ -15,8 +20,11 @@ silver as (
     select * from {{ source('silver', 'hero_offenders') }}
 ),
 
+-- impossible_time: written like a time, but no clock shows it (25:10, 12:75)
 exc as (
-    select * from {{ source('silver', 'hero_offenders_exceptions') }}
+    select *, rule = 'conversion_failed' and column_name = 'intake_time'
+              and regexp_full_match(trim(value_as_written), '\d{1,2}:\d{2}') as impossible_time
+    from {{ source('silver', 'hero_offenders_exceptions') }}
 ),
 
 run as (
@@ -55,15 +63,14 @@ present as (
     group by column_name
 ),
 
-conformity_rules as (
-    select 'conformity' as dimension, p.column_name,
-           'maps to reference data or converts to its type' as rule,
+conformity_types as (
+    select 'conformity' as dimension, p.column_name, 'converts to its type' as rule,
            p.present as checked,
            p.present - count(e.offender_number) as passed
     from present p
     left join exc e
-      on e.column_name = p.column_name and e.rule in ('domain_unmapped', 'conversion_failed')
-    where p.column_name in ('{{ conformity_cols | join("', '") }}')
+      on e.column_name = p.column_name and e.rule = 'conversion_failed' and not e.impossible_time
+    where p.column_name in ('{{ typed_cols | join("', '") }}')
     group by p.column_name, p.present
 ),
 
@@ -79,7 +86,25 @@ conformity_dates as (
     {%- endfor %}
 ),
 
-validity as (
+validity_reference as (
+    select 'validity' as dimension, p.column_name, 'is a value in the reference data' as rule,
+           p.present as checked,
+           p.present - count(e.offender_number) as passed
+    from present p
+    left join exc e
+      on e.column_name = p.column_name and e.rule = 'domain_unmapped'
+    where p.column_name in ('{{ reference_cols | join("', '") }}')
+    group by p.column_name, p.present
+),
+
+validity_times as (
+    select 'validity' as dimension, 'intake_time' as column_name, 'is a time that exists (00:00 to 23:59)' as rule,
+           (select passed from conformity_types where column_name = 'intake_time') as checked,
+           (select passed from conformity_types where column_name = 'intake_time')
+             - (select count(*) from exc where impossible_time) as passed
+),
+
+validity_birth_dates as (
     select 'validity' as dimension, 'date_of_birth' as column_name,
            'plausible for the sentence date (age 17-100, not future, after 1900)' as rule,
            (select count(*) from silver where date_of_birth is not null) as checked,
@@ -119,9 +144,11 @@ timeliness as (
 
 scores as (
     select * from completeness
-    union all select * from conformity_rules
+    union all select * from conformity_types
     union all select * from conformity_dates
-    union all select * from validity
+    union all select * from validity_reference
+    union all select * from validity_times
+    union all select * from validity_birth_dates
     union all select * from consistency
     union all select * from uniqueness
     union all select * from timeliness

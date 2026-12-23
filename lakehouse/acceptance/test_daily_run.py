@@ -28,8 +28,9 @@ pytestmark = pytest.mark.skipif((config.ROWS, config.SEED) != (100_000, 2026),
 DAGSTER = os.environ.get("DAGSTER_GRAPHQL", "http://dagster-webserver:3000/dagster/graphql")
 
 # Overall pass rate per dimension, as built in the sandbox against the same data (handoff, Reference numbers).
-EXPECTED_DIMENSIONS = {"completeness": 96.89, "conformity": 99.79, "consistency": 99.81,
-                       "validity": 99.99, "uniqueness": 100.00, "timeliness": 100.00}
+# Conformity and validity as the course's handout splits them: dbt/tests/dq_dimensions_follow_the_course.sql.
+EXPECTED_DIMENSIONS = {"completeness": 96.89, "conformity": 99.89, "consistency": 99.81,
+                       "validity": 99.73, "uniqueness": 100.00, "timeliness": 100.00}
 PERSONAL_COLUMNS = {"last_name", "first_name", "alias", "date_of_birth", "conduct_notes",
                     "last_name_std", "first_name_std", "alias_std"}
 # The Trust Test scorecard (lnl.trust, notebook 4): question, answer from a default load, answer cleansed and typed.
