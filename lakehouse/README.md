@@ -1135,7 +1135,7 @@ on a copy of the working tree (never `.env`, never dbt's `target/`), in about a 
 - **Static checks:** a virtualenv with the lakehouse's pins (installed only from releases before the image's
   `PIP_CUTOFF`); every Python file compiles and every YAML file parses; the docstring test; the SHACL shapes and
   SPARQL rules parse.
-- **The 79 bats tests (73 for `bootstrap.sh`, 6 for the restore drill),** and promtool and amtool on the monitoring config.
+- **The 80 bats tests (74 for `bootstrap.sh`, 6 for the restore drill),** and promtool and amtool on the monitoring config.
 - **`compose.yaml`** checked against a dummy `.env` (nothing printed).
 - **A sandbox lake:** publish course 1's handoff into a sandbox folder (it must match the lock byte for byte),
   load it, sync and simulate readiness, `dbt build` with every test, and the 19 parity checks, all on a
@@ -1151,7 +1151,7 @@ checks on a GitHub runner in about 2.5 minutes.
 | --- | --- |
 | Loader, 19 parity checks, DuckLake on Postgres, image build, Postgres roles | On the VM |
 | Dagster webserver and daemon with Postgres storage, their healthchecks, Caddy basic auth | On the VM |
-| `scripts/bootstrap.sh`: 73 bats tests (`bats lakehouse/tests/bootstrap.bats`, needs `apt install bats`), each shown to fail when the behaviour it covers is broken (`--help` by a relative path, from the repo root or the scripts folder, added 2026-11-04) | On the VM, with stub commands; never touches the live stack |
+| `scripts/bootstrap.sh`: 74 bats tests (`bats lakehouse/tests/bootstrap.bats`, needs `apt install bats`), each shown to fail when the behaviour it covers is broken (`--help` by a relative path, from the repo root or the scripts folder, added 2026-11-04) | On the VM, with stub commands; never touches the live stack |
 | dbt gold models and their tests (25 today), Dagster job (both jobs, plus the blocking check stopping gold) | Sandbox, against a plain DuckDB file |
 | Cube v1.8.3 over gold, read-only as `lake_ro`, restricted columns masked except for `restricted_reader`: 15 acceptance tests (`pytest lakehouse/acceptance/test_cube.py`); unmasking everyone made 8 of them fail | On the VM |
 | Superset 6.1.0 under `/superset`, Cube as its only database, the Trust Test and Custody dashboards (the world's dashboard is in `test_world_products.py`): 9 acceptance tests (`pytest lakehouse/acceptance/test_superset.py`); the only-Cube check was shown to fail with a decoy database added, the Custody chart checks failed before the dashboard existed, and `--check` exits 1 on a changed layout. `dashboards.py` waits and asks again when Superset answers 429 (too busy), and only then: 4 tests (`pytest lakehouse/tests/test_superset_retry.py`, no stack needed), 5 of 5 deliberate breaks caught | On the VM |
@@ -1199,6 +1199,8 @@ checks on a GitHub runner in about 2.5 minutes.
 | The Python mini-course, between course 1 and course 2 (`course1-v1.4`, 2026-11-05): six notebooks in `course1/python/`, for students new to Python, each starting from a course 1 result and checked against course 1's own functions. It changes none of course 1's cleaning, publish or parity code, so the handoff and the daily load are untouched. The pin moved from `course1-v1.3`; `test_course1_pin.py` and `test_course1_tag.py` seen failing first, then 235 tests and `ci/checks.sh` green. The course's own 73 tests are in `course1/tests/test_python_course.py` | On the VM |
 | Course 2's own repo with course 1 as the pinned submodule `course1/`: 4 tests in `test_course1_pin.py`, 1 in `acceptance/test_course1_tag.py`, 4 bats tests, all seen failing first; 16 mutations caught. `ci/checks.sh` 17 of 17 on the new layout (course 1's handoff, published from the submodule, matches the lock byte for byte) | On the VM and GitHub |
 | `sqlglotrs` out of the jupyter image (2026-11-22): `dagster-dbt`'s `sqlglot[rs]` extra brought it, and `import sqlglot` warned that it is unmaintained; the Dockerfile uninstalls it and sqlglot uses `sqlglotc`. 3 tests in `acceptance/test_image_packages.py`, the first two seen failing first; `pip freeze` differs from the old image only by `sqlglotrs`, `pip check` unchanged; 269 offline and 454 acceptance tests pass | On the VM |
+| Every restricted column, wherever Cube serves it (`cube/sync_masks.py`, 2026-12-23): 18 offline tests in `tests/test_mask_coverage.py` and a bats test, all seen failing first; 7 deliberate breaks caught | In a cloud session and on GitHub; not yet on the VM |
+| The scorecard's dimensions follow course 1's handout (2026-12-23): `dbt/tests/dq_dimensions_follow_the_course.sql`, seen failing first; the same 3,060 failed values before and after | In a cloud session and on GitHub; not yet on the VM |
 
 ## Next phases
 

@@ -2,7 +2,7 @@
 
 # How to Use the Lakehouse Ontology (Jena Fuseki)
 
-Updated Nov 4, 2026 · @wrolfgar
+Updated Dec 23, 2026 · @wrolfgar
 
 ## What it is
 

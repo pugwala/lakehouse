@@ -2,7 +2,7 @@
 
 # DuckDB Home Lakehouse Plan
 
-Updated Dec 15, 2026 · @wrolfgar
+Updated Dec 23, 2026 · @wrolfgar
 
 ## Summary
 

@@ -2,7 +2,7 @@
 
 # Home Lakehouse User Guide
 
-Updated Nov 7, 2026 · @wrolfgar
+Updated Dec 23, 2026 · @wrolfgar
 
 ## Who this is for and how to get in
 

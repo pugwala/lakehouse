@@ -2,7 +2,7 @@
 
 # Home Lakehouse Handoff
 
-Updated Dec 15, 2026 · @wrolfgar
+Updated Dec 23, 2026 · @wrolfgar
 
 Everything a new Claude session needs to pick up wrolfgar's home-lab DuckDB lakehouse: where it stands, how to reach it, what's built, and what not to break.
 
@@ -16,7 +16,7 @@ As of 2026-11-07, 20:58 CST. Phases 0 to 6 are built and running; Phase 7 (upgra
 - `/lake` is on the 1 TB data disk (ext4, `LABEL=lake`); root is 148 GB (the VM was resized 2026-10-28 to 12 vCPU and 47 GiB RAM).
 - Twenty-five services in the `core` profile: catalog-pg, jupyter, analyst-jupyter, load-lake (one-shot), dagster-webserver, dagster-daemon, cube, superset, mcp, opensearch, om-migrate (one-shot), openmetadata-server, fuseki, prometheus, node-exporter, cadvisor, postgres-exporter, blackbox, pushgateway, catalog-backup, offsite-backup, ntfy, alertmanager, grafana, caddy. All twenty-three long-running ones were up and healthy on 2026-11-22.
 - The lake lands course 1's pinned handoff and builds everything else from it. `daily_lake` runs at 05:00 Central; the expanded world's jobs run on the 1st of each month (04:30 and 05:30 Central).
-- Tests (2026-11-22): `lakehouse/ci/checks.sh` 17 of 17 (GitHub runs it on every push), `lakehouse/tests` 269 (course 1's 19 parity checks among them), acceptance 454 of 454 on the live stack, bootstrap bats 73, restore-drill bats 6, tie-back guard bats 5. `bootstrap.sh --check` passes.
+- Tests (acceptance 2026-11-22, the rest 2026-12-23): `lakehouse/ci/checks.sh` 17 of 17 (GitHub runs it on every push), `lakehouse/tests` 287 (course 1's 19 parity checks among them), acceptance 454 of 454 on the live stack, bootstrap bats 74, restore-drill bats 6, tie-back guard bats 5. `bootstrap.sh --check` passes.
 - Tie-back guard: `tools/tieback_check.sh` runs as a pre-commit hook and as a GitHub Action; secret scanning and push protection are on.
 
 **Not done yet:**
@@ -122,7 +122,7 @@ Layout of `lakehouse/`:
 | `.env.example` | Every setting and secret name |
 | `lake.py`, `load_lake.py` | DuckLake helpers and the loader CLI (prints JSON metrics on its last line) |
 | `tests/test_parity.py` | The 19 checks against the Facilitator Guide's numbers (course 1's lnl/parity.py); the blocking step in `daily_lake` |
-| `tests/bootstrap.bats` | 73 bats tests for `bootstrap.sh`, run against stub commands so they never touch the live stack |
+| `tests/bootstrap.bats` | 74 bats tests for `bootstrap.sh`, run against stub commands so they never touch the live stack |
 | `acceptance/` | 454 tests run by hand (`pytest lakehouse/acceptance` in jupyter), one file per piece; `lakehouse/README.md` gives the count for each. Kept out of `tests/` because the parity step runs that whole folder mid-run |
 | `dbt/` | Gold models, sources, tests, `profiles.yml` with lake (DuckLake) and local (DuckDB file) targets chosen by `DBT_TARGET` |
 | `orchestration/` | `definitions.py` (Dagster assets, jobs, schedule) and `dagster.yaml` (Postgres storage, one run at a time) |

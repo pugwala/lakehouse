@@ -2,7 +2,7 @@
 
 # Home Lakehouse Work Log
 
-Updated Dec 15, 2026 · @wrolfgar
+Updated Dec 23, 2026 · @wrolfgar
 
 Two entries from 2026-11-12, about a separate private repo, are only in the live doc.
 
@@ -134,6 +134,28 @@ cd ~/lakehouse/lakehouse && docker compose --profile core exec -T jupyter pytest
 - [ ] Python mini-course between course 1 and course 2 (wrolfgar, 2026-11-04): the Python behind course 1's cleaning, for students completely new to Python, value first and then the how. Parts 0 (Open the Box, c4a2150), 1 (Strings, a8917cc) and 2 (Lists, Dictionaries and Loops, 0d7a639) built 2026-11-04, parts 3 (pandas, 53289d4), 4 (Patterns, 0ed3a48) and 5 (Your Own Session 2, 37c9e00) on 2026-11-05, in homelake. All six parts built; tagged course1-v1.4 and course 2's pin moved there on 2026-11-05 (lakehouse 0c4b75d).
 - [ ] Site probe also fetches one of each page's scripts, so a blank page alerts (found 2026-11-07 with the OpenMetadata fix)
 - [x] Common names, chunk 2: famous villains (Joker, Magneto, Loki, ...) in the world, famous heroes as heroes and frequent; rebuild the world lake; regenerate the sessions' answer keys
+
+## 2026-12-23 · Full review of the three repos against the goal
+
+**Result:** the build is sound and matches its docs, with two real gaps in Course 2 and one in the course repos, all three fixed. A column restricted anywhere but `gold.fct_offender_record` was served unmasked while the daily check said "in step". The quality scorecard filed bad codes under conformity, where course 1's handout says validity. And the `lakehouse-ci` check on both course repos had been passing without running anything.
+
+**What we found:**
+
+- **Masks.** `cube/sync_masks.py` read one table's Restricted tags, and Cube serves columns of 15. Cube also skips a cube's masks, and `public: false` on its members, when they're reached through a view (read in the source of `server-core` and `schema-compiler` 1.8.3). By dbt's own tags, no restricted or personal column was exposed; tags added by hand in the live OpenMetadata couldn't be seen from here.
+- **Scorecard.** All 3,052 unknown codes and failed conversions counted against conformity, and only 8 birth dates against validity. The handout, page 5, puts a code that isn't in the reference data (`V4`, `IN TRANSIT`) and a time that can't exist (`25:10`) under validity: those go to the data owner, not to a cleansing rule.
+- **CI on the course repos.** The workflow looked for `lakehouse/ci/checks.sh`, which moved to this repo on 2026-11-03, found nothing and passed in about 10 seconds. The 2026-12-15 report that both GitHub checks had passed on the staff repo was true only of the tie-back guard.
+- **Docs.** Glossary counts (29 terms and 13 rules, not 27 or 28 and 12), 23 services, the MCP row naming 3 of 12 tools, comments about Cube's DuckDB, a first name in four test files, and a course README line pointing at a real data-quality program.
+
+**What we did:** tests first, each seen failing. `sync_masks.py` now reads the tags of every table a cube reads and fails, naming the member, when a restricted column comes out of any cube, measure, segment or view (18 offline tests, one bats test, 7 deliberate breaks caught). It still rewrites only `offender_records`. `gold.dq_scorecard` splits conformity and validity as the handout does, held by `dq_dimensions_follow_the_course.sql`: the same 3,060 failed values, conformity 99.79% to 99.89%, validity 99.99% to 99.73%. Both course repos have `course-ci`, which runs all seven sessions as delivered and with their answers, the mini-course and the Trust Test's numbers. The Handoff, How-To, Plan, User Guide and Ontology Guide are corrected with their snapshots.
+
+**What verified it:** this ran in a cloud session, not on the VM. `checks.sh` passed 17 of 17 on GitHub. All seven sessions ran clean, blank and answered, in both course repos. The history of all branches (291 commits) holds no employer name, address, tailnet name or email. The live stack was neither touched nor checked: after a pull, run `scripts/bootstrap.sh`, a `daily_lake` run and the acceptance tests, whose expected scorecard figures changed.
+
+**Still open:**
+
+- The first run of both enterprise tracks on the workspace.
+- The enterprise track has no metric views, data products, or agent, which are the heart of the home build.
+- Nothing off the VM watches the VM: the Plan's Proxmox host monitoring was never built, and Prometheus, Alertmanager and ntfy all run on it.
+- The Cube upgrade (v1.8.47 bundles DuckDB 1.5.6) and the two DuckDB 2.0 code fixes.
 
 ## 2026-12-15 · Recheck of course 2 and the repos
 
