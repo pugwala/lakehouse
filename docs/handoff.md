@@ -2,30 +2,32 @@
 
 # Home Lakehouse Handoff
 
-Updated Dec 23, 2026 · @wrolfgar
+Updated Dec 24, 2026 · @wrolfgar
 
 Everything a new Claude session needs to pick up wrolfgar's home-lab DuckDB lakehouse: where it stands, how to reach it, what's built, and what not to break.
 
 ## Status right now
 
-As of 2026-11-07, 20:58 CST. Phases 0 to 6 are built and running; Phase 7 (upgrades) waits on Cube: DuckDB 2.0.1 is out (2026-11-20), but Cube still bundles DuckDB 1.5.6 (v1.8.47, checked 2026-12-23). Phase 8, the expanded world the original plan didn't have, is complete and benchmarked: about 16.7M rows at scale M in the live lab, five data products in three domains, and L (65.6M rows) built and run end to end in a scratch lake of its own. On 2026-11-02 the course boundary was built. Course 1 is sessions 1 to 7. Course 2, the lakehouse, lands course 1's pinned, checked handoff and runs none of its code. Every table and column is now tagged automatically as data lands, and the MCP server has twelve tools. Everything is reached over Tailscale at one name with a trusted certificate. The repo was anonymized on 2026-10-25 and 26 (record key `offender_number`). Since 2026-10-31 the lab has its own repo, `pugwala/homelake`, and since 2026-11-03 course 2 has its own, [pugwala/lakehouse](https://github.com/pugwala/lakehouse), with course 1 as the submodule `course1/` (homelake at the tag `course1-v1.0`). The live stack runs from it since 2026-11-03, 15:20 CST, pinned since 16:45 at course1-v1.1, where the Databricks enterprise track is split at the boundary too (course 2 has its own enterprise/ folder and helpers), and since 18:00 at course1-v1.2, where course 1's side of the VM handoff (lnl/publish.py, lnl/parity.py) lives in course 1, and since 2026-11-04 at course1-v1.3, where the enterprise notebooks say how to run them when opened outside Databricks, and since 2026-11-05 at course1-v1.4, which adds the Python mini-course (python/: six notebooks taken between the two courses). The housekeeping was done on 2026-11-04 (5747f25): the stale acceptance tests, the Superset 429 retry, the Fuseki test graph and the bootstrap --help path. Later on 2026-11-04 the MCP server gained five read-only tools (describe\_table, lineage, pipeline\_status, platform\_health, search\_incident\_reports), OpenMetadata gained dbt's lineage, and the incident reports became searchable with every personal detail replaced (world\_gold.incident\_report\_redacted and Cube's incident\_reports view). That evening chunk 11 finished the dataset expansion: four world sessions in lakehouse/sessions/, cleaning skills on the world's messy files, checked against its answer keys. The how-to document (How to Use the Home Lakehouse) is written, and the ontology guide's recipes were rerun with the world in. On 2026-11-07 heroes and villains got their common names in SQL and the agent (with a famous cast), incident\_damage gained incident\_id and incident\_type, and the analyst path arrived: an analyst Jupyter at /analyst/ that reaches only Cube, with real names Sensitivity.Restricted and read only on the engineering path. The architecture is versioned: v3.4, as of 2026-11-07 (the Plan's drawing, its version table, docs/architecture.png and the git tag arch-v3.4 agree). Step-by-step detail is in the [Home Lakehouse Work Log](https://claude.ai/artifact/Pr3cjkiYEo6rnXKb95XuJd).
+As of 2026-12-24. Phases 0 to 6 are built and running; Phase 7 (upgrades) waits on Cube: DuckDB 2.0.1 is out (2026-11-20), but Cube still bundles DuckDB 1.5.6 (v1.8.47, checked 2026-12-23). Phase 8, the expanded world the original plan didn't have, is complete and benchmarked: about 16.7M rows at scale M in the live lab, five data products in three domains, and L (65.6M rows) built and run end to end in a scratch lake of its own. On 2026-11-02 the course boundary was built. Course 1 is sessions 1 to 7. Course 2, the lakehouse, lands course 1's pinned, checked handoff and runs none of its code. Every table and column is now tagged automatically as data lands, and the MCP server has twelve tools. Everything is reached over Tailscale at one name with a trusted certificate. The repo was anonymized on 2026-10-25 and 26 (record key `offender_number`). Since 2026-10-31 the lab has its own repo, `pugwala/homelake`, and since 2026-11-03 course 2 has its own, [pugwala/lakehouse](https://github.com/pugwala/lakehouse), with course 1 as the submodule `course1/` (homelake at the tag `course1-v1.0`). The live stack runs from it since 2026-11-03, 15:20 CST, pinned since 16:45 at course1-v1.1, where the Databricks enterprise track is split at the boundary too (course 2 has its own enterprise/ folder and helpers), and since 18:00 at course1-v1.2, where course 1's side of the VM handoff (lnl/publish.py, lnl/parity.py) lives in course 1, and since 2026-11-04 at course1-v1.3, where the enterprise notebooks say how to run them when opened outside Databricks, and since 2026-11-05 at course1-v1.4, which adds the Python mini-course (python/: six notebooks taken between the two courses). The housekeeping was done on 2026-11-04 (5747f25): the stale acceptance tests, the Superset 429 retry, the Fuseki test graph and the bootstrap --help path. Later on 2026-11-04 the MCP server gained five read-only tools (describe\_table, lineage, pipeline\_status, platform\_health, search\_incident\_reports), OpenMetadata gained dbt's lineage, and the incident reports became searchable with every personal detail replaced (world\_gold.incident\_report\_redacted and Cube's incident\_reports view). That evening chunk 11 finished the dataset expansion: four world sessions in lakehouse/sessions/, cleaning skills on the world's messy files, checked against its answer keys. The how-to document (How to Use the Home Lakehouse) is written, and the ontology guide's recipes were rerun with the world in. On 2026-11-07 heroes and villains got their common names in SQL and the agent (with a famous cast), incident\_damage gained incident\_id and incident\_type, and the analyst path arrived: an analyst Jupyter at /analyst/ that reaches only Cube, with real names Sensitivity.Restricted and read only on the engineering path. The architecture is versioned: v3.4, as of 2026-11-07 (the Plan's drawing, its version table, docs/architecture.png and the git tag arch-v3.4 agree). On 2026-12-24 the live tests got a weekly timer of their own, outside Dagster, and Cube got its own alert; both are on main and haven't run on the VM yet. Step-by-step detail is in the [Home Lakehouse Work Log](https://claude.ai/artifact/Pr3cjkiYEo6rnXKb95XuJd).
 
 **Works, verified on the VM:**
 
 - Proxmox VM 140 (`lakehouse`), Debian 13, LAN IP <vm-lan-ip>, Tailscale <tailnet-ip>. Claude Code runs on the VM as user `claude`, runs commands directly and explains each step.
 - `/lake` is on the 1 TB data disk (ext4, `LABEL=lake`); root is 148 GB (the VM was resized 2026-10-28 to 12 vCPU and 47 GiB RAM).
-- Twenty-five services in the `core` profile: catalog-pg, jupyter, analyst-jupyter, load-lake (one-shot), dagster-webserver, dagster-daemon, cube, superset, mcp, opensearch, om-migrate (one-shot), openmetadata-server, fuseki, prometheus, node-exporter, cadvisor, postgres-exporter, blackbox, pushgateway, catalog-backup, offsite-backup, ntfy, alertmanager, grafana, caddy. All twenty-three long-running ones were up and healthy on 2026-11-22.
+- Twenty-six services in the `core` profile: catalog-pg, jupyter, analyst-jupyter, load-lake (one-shot), dagster-webserver, dagster-daemon, cube, superset, mcp, opensearch, om-migrate (one-shot), openmetadata-server, fuseki, prometheus, node-exporter, cadvisor, postgres-exporter, blackbox, pushgateway, catalog-backup, offsite-backup, live-tests, ntfy, alertmanager, grafana, caddy. Twenty-three of the twenty-four long-running ones were up and healthy on 2026-11-22; live-tests is new and starts with the next bootstrap.sh.
 - The lake lands course 1's pinned handoff and builds everything else from it. `daily_lake` runs at 05:00 Central; the expanded world's jobs run on the 1st of each month (04:30 and 05:30 Central).
-- Tests (acceptance 2026-11-22, the rest 2026-12-23): `lakehouse/ci/checks.sh` 17 of 17 (GitHub runs it on every push), `lakehouse/tests` 287 (course 1's 19 parity checks among them), acceptance 454 of 454 on the live stack, bootstrap bats 74, restore-drill bats 6, tie-back guard bats 5. `bootstrap.sh --check` passes.
+- Tests (acceptance 2026-11-22, the rest 2026-12-24): `lakehouse/ci/checks.sh` 18 of 18 (GitHub runs it on every push), `lakehouse/tests` 312 (course 1's 19 parity checks among them), acceptance 454 of 454 on the live stack (455 now, not run there yet), bootstrap bats 74, restore-drill bats 6, tie-back guard bats 5. `bootstrap.sh --check` passes.
 - Tie-back guard: `tools/tieback_check.sh` runs as a pre-commit hook and as a GitHub Action; secret scanning and push protection are on.
 
 **Not done yet:**
 
+- The VM is behind `main`: the 2026-12-23 review's fixes and the weekly live tests haven't run there. `cd ~/lakehouse && git pull`, then `bash lakehouse/scripts/bootstrap.sh`. The first live run starts by itself half an hour later; `docker compose --profile core logs live-tests` says how it went.
+- Nothing off the VM watches the VM: Prometheus, Alertmanager and ntfy all run on it.
 - DuckDB 2.0 + DuckLake 1.1 (Proxmox snapshot first). 2.0.1 is out and past its two weeks, but two things block it (checked 2026-12-23): Cube's newest release, v1.8.47, bundles DuckDB 1.5.6, and our code makes two calls 2.0.1 rejects (see lakehouse/README.md, last section).
 - A recheck of GitHub code search.
 - Clearing the pre-scrub session records (wrolfgar sees the list first).
 - The harmless `grpcio-status` pip warning in the jupyter image.
-- The first run of both enterprise tracks on the agency workspace (wrolfgar, at the office; the VM has no Databricks access).
+- The first run of both enterprise tracks on the agency workspace (wrolfgar, at the office; the VM has no Databricks access). The branch enterprise/metric-views adds 03b (metric views) and 03c (labels), and waits for that run before it merges.
 - Done 2026-11-04: chunk 11 (four world sessions) and the how-to document. Still open: the AI and Lakehouse operating-system models, once wrolfgar says what each should cover.
 - Off-VM backups to TrueNAS (on hold until wrolfgar raises it).
 
@@ -34,6 +36,8 @@ The full list is the Work Log's "Up next". Settled since the last update: alerts
 ## Next steps
 
 Every step is test-first, logged in the Work Log, and committed only when wrolfgar asks. Every command says where it runs and as whom.
+
+**Now (2026-12-24).** Two things come first. On the VM: pull `main` and run `scripts/bootstrap.sh` (see Not done yet). At the agency workspace: the first run of both enterprise tracks, with `03b` and `03c` from the branch `enterprise/metric-views`.
 
 **Now (2026-11-04).** First, wrolfgar runs both enterprise tracks once on the agency workspace: course 1's `enterprise/00` to `02` from a Git folder of pugwala/homelake, then course 2's `00`, `02b`, `03`, `04` and `05` from a Git folder of pugwala/lakehouse, and pastes back any errors. Chunk 11 (the world sessions) and the how-to document were done the same day. DuckDB 2.0 waits for a Cube release that bundles DuckDB 2.x. The paragraphs below record the earlier steps.
 
@@ -80,10 +84,10 @@ Before any commit, the pre-commit hook runs `tools/tieback_check.sh`; run it by 
 bash ~/lakehouse/lakehouse/scripts/bootstrap.sh --check
 ```
 
-After a `daily_lake` run, the acceptance test confirms the run did its job:
+After a `daily_lake` run, the live tests confirm the run did its job (they also run by themselves on Sundays at 09:00):
 
 ```bash
-cd ~/lakehouse/lakehouse && docker compose --profile core exec -T jupyter pytest -q lakehouse/acceptance
+cd ~/lakehouse/lakehouse && docker compose --profile core exec -T live-tests python lakehouse/live_tests.py --now
 ```
 
 ## Environment and access
@@ -118,12 +122,12 @@ Layout of `lakehouse/`:
 
 | Path | Purpose |
 | --- | --- |
-| `compose.yaml` | `core` profile: catalog-pg, jupyter, load-lake (one-shot), dagster-webserver, dagster-daemon, cube, superset, mcp, opensearch, om-migrate (one-shot), openmetadata-server, fuseki, caddy |
+| `compose.yaml` | `core` profile: the twenty-six services listed under Status right now |
 | `.env.example` | Every setting and secret name |
 | `lake.py`, `load_lake.py` | DuckLake helpers and the loader CLI (prints JSON metrics on its last line) |
 | `tests/test_parity.py` | The 19 checks against the Facilitator Guide's numbers (course 1's lnl/parity.py); the blocking step in `daily_lake` |
 | `tests/bootstrap.bats` | 74 bats tests for `bootstrap.sh`, run against stub commands so they never touch the live stack |
-| `acceptance/` | 454 tests run by hand (`pytest lakehouse/acceptance` in jupyter), one file per piece; `lakehouse/README.md` gives the count for each. Kept out of `tests/` because the parity step runs that whole folder mid-run |
+| `acceptance/` | 455 tests of the running stack, run weekly by live_tests.py, or one file by hand (`pytest lakehouse/acceptance/<file>` in jupyter), one file per piece; `lakehouse/README.md` gives the count for each. Kept out of `tests/` because the parity step runs that whole folder mid-run |
 | `dbt/` | Gold models, sources, tests, `profiles.yml` with lake (DuckLake) and local (DuckDB file) targets chosen by `DBT_TARGET` |
 | `orchestration/` | `definitions.py` (Dagster assets, jobs, schedule) and `dagster.yaml` (Postgres storage, one run at a time) |
 | `postgres/init/` | `01-roles.sh`, `02-dagster.sh`, `03-superset.sh`, `04-openmetadata.sh`: idempotent roles and databases |
@@ -138,9 +142,10 @@ Layout of `lakehouse/`:
 | `mcp/` | The MCP server (mcp 2.3.0) with twelve read-only tools: query\_metric, list\_metrics, define\_term, business\_rules, data\_product\_info, data\_quality, find\_by\_tags, describe\_table, lineage, pipeline\_status, platform\_health and search\_incident\_reports |
 | `glossary/glossary.yml` | The 29-term glossary with typed relations; om\_sync.py loads it into OpenMetadata, which is what define\_term reads |
 | `fuseki/` | Dockerfile (Apache's Fuseki 6.2.0 release, SHA-512 pinned, GPG-checked), config.ttl (dataset lakehouse; writes need writer), shiro.ini (no users; admin localhost-only), start.sh (password file on a tmpfs) |
-| `monitoring/` | prometheus/ (config, sites.yml probe targets with a placeholder host, fill-targets.sh, start.sh, rules/lakehouse.yml), alertmanager/ (the undecided receiver), blackbox/ (the site module), grafana/ (provisioning, the Home Lakehouse dashboard JSON, set\_home.py) |
+| `monitoring/` | prometheus/ (config, sites.yml probe targets with a placeholder host, fill-targets.sh, start.sh, rules/lakehouse.yml, tests/alerts.yml), alertmanager/ (the undecided receiver), blackbox/ (the site and ready modules), grafana/ (provisioning, the Home Lakehouse dashboard JSON, set\_home.py) |
 | `backup/backup.sh` | The nightly catalog backup run by catalog-backup: pg\_dump of every app database, read back with pg\_restore --list, manifest, 14 days, textfile metrics |
 | `metrics.py` | push(): Dagster's job outcomes, load numbers and quality pass rates to the Pushgateway; never fails a run |
+| `live_tests.py` | The weekly live tests' timer, run by the live-tests service: acceptance/ on Sundays at 09:00 Central, or at once with --now |
 | `handoff/` | receive.py, contract.yml and course1.lock.json: lands course 1's pinned, fingerprinted handoff from /lake/landing/handoff/course1/v2 |
 | `products/` | One descriptor per data product (five, in three domains), plus inputs/ and domains/; they drive OpenMetadata, DCAT, the Cube views and the freshness alerts |
 | `readiness/closes.py` | The business units' closes and inputs behind period\_readiness |
@@ -149,7 +154,7 @@ Layout of `lakehouse/`:
 | `sessions/` | Course 2's four world sessions (chunk 11, 2026-11-04): notebooks on the world's messy files, each exercise graded against the answer keys by check.py; README.md has the facilitator's numbers |
 | `ontology/` | The business rules: SPARQL deductions in rules/, SHACL shapes in shapes.ttl, check\_rules.py |
 | `runbooks/` | One runbook per alert |
-| `ci/checks.sh` | The 17 checks that need no secrets and no running stack; GitHub runs them on every push |
+| `ci/checks.sh` | The 18 checks that need no secrets and no running stack; GitHub runs them on every push |
 | `housekeeping.py` | Weekly DuckLake housekeeping (30 days of history), run by lake\_housekeeping |
 | `course1_addon.py` | The one switch, LAKEHOUSE\_COURSE1, for course 1's optional pieces: the Trust Test, the parity gate, notebook\_smoke |
 
@@ -199,7 +204,7 @@ The phases match the plan document.
 | Phase | Status | Done | Left |
 | --- | --- | --- | --- |
 | 0 Proxmox build | Done | VM, Debian 13, Docker, ACLs; data disk at `/lake`, resized 2026-10-28 to 12 vCPU, 47 GiB RAM, a 148 GB root and a 1 TB /lake; snapshot `core-plus-dagster` before Phase 4 and another before the lake rebuild | Nothing |
-| 1 Platform services | Done | Twenty-three services with their own healthchecks; secrets in `.env` (mode 600, hidden from containers); `bootstrap.sh` sets up and checks it all; Tailscale name with a trusted certificate | Nothing |
+| 1 Platform services | Done | Twenty-four long-running services, most with their own healthchecks; secrets in `.env` (mode 600, hidden from containers); `bootstrap.sh` sets up and checks it all; Tailscale name with a trusted certificate | Nothing |
 | 2 Generator + medallion | Done | Bronze, silver and gold on DuckLake, keyed by `offender_number`; `daily_lake` green (a549b40d); parity and acceptance tests pass | Optional: port the course's 22 Spark-vs-pandas reconciliation metrics |
 | 3 Notebooks | Done | Jupyter at `/jupyter/`; all 7 course notebooks run unmodified, session 7 on the real model staged offline in `/lake/models`; `lakehouse/08_from_lake.ipynb`; weekly `notebook_smoke` job | Nothing |
 | 4 Query layer | Done | Cube over gold, read-only as `lake_ro`; Superset on Cube at `/superset/`; the Trust Test dashboard; %sql in Jupyter, read-only as lake\_ro; MCP server with query\_metric and define\_term; 31 acceptance tests | Nothing (the glossary moved into OpenMetadata in Phase 5) |

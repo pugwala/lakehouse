@@ -2,7 +2,7 @@
 
 # How to Use the Home Lakehouse
 
-Updated Dec 23, 2026 · @wrolfgar
+Updated Dec 24, 2026 · @wrolfgar
 
 ## Start here
 
@@ -285,9 +285,17 @@ It runs itself. Dagster runs the jobs on schedule, Prometheus watches everything
 5. Sync OpenMetadata (tables, tags, lineage, products), then Fuseki.
 6. Check the business rules, push the quality numbers, refresh readiness.
 
-**Watching.** Grafana's Home Lakehouse dashboard shows the platform, the pipeline and the data. Prometheus holds 27 alert rules. Each alert has a runbook in `lakehouse/runbooks/` (`<AlertName>.md`), linked from the alert itself. Critical means act now; warning means look today.
+**Watching.** Grafana's Home Lakehouse dashboard shows the platform, the pipeline and the data. Prometheus holds 30 alert rules, one of which asks Cube itself whether it can answer, because the pages in front of it open without it. Each alert has a runbook in `lakehouse/runbooks/` (`<AlertName>.md`), linked from the alert itself. Critical means act now; warning means look today.
 
-**Alerts on your phone.** Alertmanager sends to ntfy on the tailnet. Topic `lakehouse-alerts` is the phone; the heartbeat and the self-test go to quiet topics of their own. Each notice says what fired, why, and links its runbook. A "Resolved" notice follows when it clears.
+**Weekly live tests.** On Sundays at 09:00 Central, the `live-tests` service runs `lakehouse/acceptance` against the running lakehouse, or later if the VM was off. You hear about it when a run fails, or when none has finished in 8 days. It has its own timer, not a Dagster job, because the tests start Dagster runs and wait for them, and Dagster runs one thing at a time. To run them now, about 7 minutes:
+
+```bash
+cd ~/lakehouse/lakehouse && docker compose --profile core exec -T live-tests python lakehouse/live_tests.py --now
+```
+
+For the whole suite, use this and not `pytest`. It records the result, and it holds the suite's own two alerts while it runs, because some of the tests need a lakehouse where nothing is firing.
+
+**Alerts on your phone.** Alertmanager sends to ntfy on the tailnet. Topic `lakehouse-alerts` is the phone; the heartbeat and the self-test go to quiet topics of their own. Each notice says what fired, why, and links its runbook. A "Resolved" notice follows when it clears. For the live tests' alert, it may only mean that the next run has started.
 
 **Backups.**
 
@@ -310,13 +318,13 @@ bash ~/lakehouse/lakehouse/scripts/bootstrap.sh          # set up or upgrade
 bash ~/lakehouse/lakehouse/scripts/bootstrap.sh --check  # is everything in step?
 ```
 
-**The tests, as of November 4, 2026:**
+**The tests, as of December 24, 2026:**
 
 | Suite | How many | Needs the stack | Run it |
 | --- | --- | --- | --- |
-| `ci/checks.sh` | 17 checks | No | `bash lakehouse/ci/checks.sh`; GitHub runs it on every push |
-| Offline tests (`lakehouse/tests`) | 287 | No | `pytest lakehouse/tests` in the Jupyter container |
-| Acceptance (`lakehouse/acceptance`) | 454 | Yes | `pytest lakehouse/acceptance` in the Jupyter container, about 7 minutes |
+| `ci/checks.sh` | 18 checks | No | `bash lakehouse/ci/checks.sh`; GitHub runs it on every push |
+| Offline tests (`lakehouse/tests`) | 312 | No | `pytest lakehouse/tests` in the Jupyter container |
+| Acceptance (`lakehouse/acceptance`) | 455 | Yes | By itself on Sundays, or `live_tests.py --now` (see Weekly live tests). One file: `pytest lakehouse/acceptance/<file>` in the Jupyter container |
 | Bootstrap (`bats`) | 74 | No | `bats lakehouse/tests/bootstrap.bats` |
 
 `daily_lake`'s parity step runs every offline test before it builds gold, so a failing test stops the load. Run all of `lakehouse/tests` before launching `daily_lake` by hand.

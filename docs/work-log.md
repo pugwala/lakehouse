@@ -2,7 +2,7 @@
 
 # Home Lakehouse Work Log
 
-Updated Dec 23, 2026 · @wrolfgar
+Updated Dec 24, 2026 · @wrolfgar
 
 Two entries from 2026-11-12, about a separate private repo, are only in the live doc.
 
@@ -49,7 +49,7 @@ cd ~/lakehouse/lakehouse && docker compose --profile core exec -T jupyter pytest
 
 ## Up next
 
-**Now:** Priorities 1 to 8 and 4b are done. The dataset expansion is complete: all twelve chunks, with the world sessions (chunk 11) done on 2026-11-04. The MCP server has twelve tools (architecture v3.4). Course 2 runs from its own repo, `pugwala/lakehouse`, with course 1 pinned as a submodule. The how-to document (9) is written: How to Use the Home Lakehouse. Next: the enterprise tracks run at the agency workspace (needs wrolfgar there). Waiting for wrolfgar: the AI and Lakehouse operating-system models, whose scope he hasn't defined yet. TrueNAS is on hold.
+**Now:** Priorities 1 to 8 and 4b are done. The dataset expansion is complete: all twelve chunks, with the world sessions (chunk 11) done on 2026-11-04. The MCP server has twelve tools (architecture v3.4). Course 2 runs from its own repo, `pugwala/lakehouse`, with course 1 pinned as a submodule. The how-to document (9) is written: How to Use the Home Lakehouse. Next: the VM pulls main (the 2026-12-23 fixes and the weekly live tests), and the enterprise tracks run at the agency workspace (needs wrolfgar there). Waiting for wrolfgar: the AI and Lakehouse operating-system models, whose scope he hasn't defined yet. TrueNAS is on hold.
 
 - [x] Steps 1 to 5 of the recovery plan (see the entries below), the Handoff doc update, and the `core-plus-dagster` snapshot
 - [x] Passwordless sudo: kept permanently by wrolfgar's decision
@@ -134,6 +134,30 @@ cd ~/lakehouse/lakehouse && docker compose --profile core exec -T jupyter pytest
 - [ ] Python mini-course between course 1 and course 2 (wrolfgar, 2026-11-04): the Python behind course 1's cleaning, for students completely new to Python, value first and then the how. Parts 0 (Open the Box, c4a2150), 1 (Strings, a8917cc) and 2 (Lists, Dictionaries and Loops, 0d7a639) built 2026-11-04, parts 3 (pandas, 53289d4), 4 (Patterns, 0ed3a48) and 5 (Your Own Session 2, 37c9e00) on 2026-11-05, in homelake. All six parts built; tagged course1-v1.4 and course 2's pin moved there on 2026-11-05 (lakehouse 0c4b75d).
 - [ ] Site probe also fetches one of each page's scripts, so a blank page alerts (found 2026-11-07 with the OpenMetadata fix)
 - [x] Common names, chunk 2: famous villains (Joker, Magneto, Loki, ...) in the world, famous heroes as heroes and frequent; rebuild the world lake; regenerate the sessions' answer keys
+- [x] Weekly live tests on their own timer, and an alert when Cube can't answer. Done 2026-12-24 (22dd31b)
+- [ ] On the VM: pull `main`, run `scripts/bootstrap.sh`, and read the first live run (it also tests the 2026-12-23 fixes)
+- [ ] Merge `enterprise/metric-views` (`03b` metric views, `03c` labels) once `03c` runs clean on the workspace, then update the docs for it
+- [ ] Watch the VM from the Proxmox host: today every alert dies with the VM
+
+## 2026-12-24 · The live tests run weekly, and Cube has its own alert
+
+**Why.** On 2026-12-23 wrolfgar asked whether the validation scripts are complete, whether they cover all the data and infrastructure, and whether Dagster runs them. Dagster does run the data checks. But the 454 live tests ran only by hand, last on 2026-11-22, and nothing raised an alert when Cube couldn't answer.
+
+**What we did:** tests first, each seen failing.
+
+- **`live-tests`, a new service** (`lakehouse/live_tests.py`), runs `lakehouse/acceptance` on Sundays at 09:00 Central, or later if the VM was off, and pushes whether it passed. `LiveTestsFailed` and `LiveTestsStale` (no finished run in 8 days) watch it.
+- **It isn't a Dagster job.** The tests start Dagster runs and wait for them, and Dagster runs one thing at a time (`max_concurrent_runs: 1`), so the job would wait for itself.
+- **`CubeDown`:** blackbox asks Cube's own `/readyz` every 30 seconds. Superset and the MCP server answer their front pages without Cube, so `SiteDown` never noticed.
+- **Two traps on the way.** Some live tests need a lakehouse where nothing is firing, so one failed week would have failed every week after it: a run in progress now holds its own two alerts, for two hours at most. And `bootstrap.sh` never had blackbox reread its config, so the new probe would have failed until a restart; now it does.
+- **Counts:** 30 alert rules and 30 runbooks, 26 services, and `checks.sh` has an 18th check, `alerts`, where promtool plays these alerts forward in time.
+
+**What verified it:** this ran in a cloud session, not on the VM. 25 new offline tests (312 in all) and one live test (455); 19 deliberate breaks, all caught. The alerts fired and cleared with the real Prometheus, Pushgateway, Alertmanager and blackbox around a stand-in Cube. `checks.sh` passed 18 of 18 on GitHub. Merged to `main` as 22dd31b on wrolfgar's OK, with the How-To and Handoff updated.
+
+**Still open:**
+
+- On the VM: `git pull`, then `scripts/bootstrap.sh`. The first live run starts half an hour later, and is also the first live test of the 2026-12-23 fixes.
+- The branch `enterprise/metric-views` has metric views (`03b`), labels (`03c`) and the Databricks track's tests moved out of `daily_lake`'s way. It waits for a first run on the workspace.
+- Nothing off the VM watches the VM.
 
 ## 2026-12-23 · Full review of the three repos against the goal
 
