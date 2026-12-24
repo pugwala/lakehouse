@@ -1,6 +1,6 @@
 """The Databricks enterprise track, split at the course boundary (Priority 8 follow-up, 2026-11-03).
 
-    pytest lakehouse/tests/test_enterprise_track.py     # inside the jupyter container (or the CI sandbox)
+    pytest enterprise/tests/test_enterprise_track.py     # inside the jupyter container (or the CI sandbox)
 
 Course 1 keeps 00_preflight (trimmed to what 01 and 02 need), 01_unity_catalog and 02_pipeline sections 1-4, then hands
 over: its notebook 02 stages the next deliveries in a handoff folder of your volume, with a fingerprinted manifest.
@@ -11,6 +11,10 @@ it never imports course 1's code or runs its generator (Databricks Git folders m
 
 None of this runs Databricks: the notebooks are checked as files, and the delivery handoff is run for real on a
 temporary folder standing in for the volume.
+
+The track's tests live here and not in lakehouse/tests, because daily_lake runs every test in that folder at 05:00 and
+builds no gold when one fails: nothing about Databricks should be able to stop the home lake. GitHub runs them on
+every push (lakehouse/ci/checks.sh).
 """
 import ast
 import json
@@ -43,6 +47,27 @@ def headings(path: Path) -> list[str]:
 def functions(path: Path) -> set[str]:
     """Names of the top-level functions a Python file defines."""
     return {n.name for n in ast.parse(path.read_text()).body if isinstance(n, ast.FunctionDef)}
+
+
+# ---- Where the track's tests run ---------------------------------------------------------------------
+def test_nothing_about_databricks_can_stop_the_home_lake():
+    """daily_lake's blocking check runs lakehouse/tests, so no test in there touches this track or starts Spark; and
+    GitHub's checks run this folder, so moving the tests out of the daily job didn't stop them running."""
+    daily = (REPO / "lakehouse" / "orchestration" / "definitions.py").read_text()
+    assert re.findall(r'REPO / "lakehouse" / "tests"', daily) and "enterprise" not in daily
+    mine = re.compile(r"[\"'/]enterprise[\"'/]|\bpyspark\b")
+    for path in (REPO / "lakehouse" / "tests").glob("*.py"):
+        assert not mine.search(path.read_text()), path.name
+    assert re.search(r"^check \w+ sandbox python -m pytest .*enterprise/tests$",
+                     (REPO / "lakehouse" / "ci" / "checks.sh").read_text(), re.M)
+
+
+def test_every_function_in_the_track_has_a_docstring():
+    """The repo's rule (lakehouse/acceptance/test_docstrings.py), for this folder too."""
+    for path in TRACK2.rglob("*.py"):
+        for node in ast.walk(ast.parse(path.read_text())):
+            if isinstance(node, (ast.FunctionDef, ast.ClassDef)):
+                assert ast.get_docstring(node), (path.name, node.name)
 
 
 # ---- Course 1: what stays, and the handover ---------------------------------------------------------

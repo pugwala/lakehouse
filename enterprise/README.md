@@ -26,7 +26,7 @@ Course 2 finds the pipeline by name and lands a delivery only when its SHA-256 m
 | `04_job_and_alerts` | Jobs, task dependencies, schedules, notifications, breaking it on purpose and resolving it | the daily job (schedule paused) and `quality_results` | 30 min |
 | `05_monitoring` | Data profiling, anomaly detection, system tables, the path into Prometheus, Grafana and PagerDuty | a data profile on silver, then cleanup | 30 min |
 
-The two definitions `03b_metric_views` creates are files in `metric_views/`, so a change to a number is reviewed in a pull request. The measures the home lab's Cube serves have the same names there and give the same numbers; `lakehouse/tests/test_metric_views.py` runs the notebook on open-source Spark and compares them. What that can't test is labels, synonyms, account groups, grants, tags and Genie, so check those on the workspace.
+The two definitions `03b_metric_views` creates are files in `metric_views/`, so a change to a number is reviewed in a pull request. The measures the home lab's Cube serves have the same names there and give the same numbers; `enterprise/tests/test_metric_views.py` runs the notebook on open-source Spark and compares them. What that can't test is labels, synonyms, account groups, grants, tags and Genie, so check those on the workspace.
 
 `labels.py` holds what `03c_labels` uses, and the daily job runs its nightly check. A column counts as holding IDs when more of its values are on the ID list than luck explains, so there's no cutoff to tune when your numbers are packed closer together than the course's.
 
@@ -78,8 +78,8 @@ The point of the track is to apply it to a few real tables. When you get there:
 
 ## What's been tested
 
-- The delivery handoff runs for real in `lakehouse/tests/test_enterprise_track.py`: course 1 stages the deliveries into a folder standing in for the volume, and course 2 lands them, refusing any that isn't listed or whose fingerprint changed. The same tests check every notebook's helpers and settings exist and that nothing here imports course 1's code.
-- `lakehouse/tests/test_labels.py` runs `03c_labels` on open-source Spark, both with and without the policy. The matcher is the real thing, tested against lookalike columns and an ID list 60% full. Row filters, masks, tags and the policy are stood in for by views that run the notebook's own functions, so the syntax Databricks accepts, and how fast a tag reaches a policy, are still to be seen on a workspace.
+- The delivery handoff runs for real in `enterprise/tests/test_enterprise_track.py`: course 1 stages the deliveries into a folder standing in for the volume, and course 2 lands them, refusing any that isn't listed or whose fingerprint changed. The same tests check every notebook's helpers and settings exist and that nothing here imports course 1's code.
+- `enterprise/tests/test_labels.py` runs `03c_labels` on open-source Spark, both with and without the policy. The matcher is the real thing, tested against lookalike columns and an ID list 60% full. Row filters, masks, tags and the policy are stood in for by views that run the notebook's own functions, so the syntax Databricks accepts, and how fast a tag reaches a policy, are still to be seen on a workspace.
 - Every Databricks SDK call, field and setting was checked against `databricks-sdk` 0.176 on 2026-12-15 (and 0.145 before that). The bundle's resources were checked against the bundle schema in October 2026, not since.
 - Feature status (preview or generally available) was checked against the Databricks release notes through November 2026. A government-cloud workspace can trail them; `00_preflight` shows what yours has.
 - **Nothing in this track has run on a Databricks workspace yet.** Expect a few rough edges the first time through, and run it yourself before you teach it.

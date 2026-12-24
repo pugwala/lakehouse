@@ -4,7 +4,7 @@
 # workspace loses these # comments and nobody reviewed it.
 #
 # The measures the home lab's Cube serves (lakehouse/cube/model/offender_records.yml) have the same names and give the
-# same numbers here; lakehouse/tests/test_metric_views.py holds the two together. No measure may name a restricted
+# same numbers here; enterprise/tests/test_metric_views.py holds the two together. No measure may name a restricted
 # column: a count filtered on one race is that race's number.
 version: 1.1
 comment: 'Offender records and people, defined once (mock data). Query with MEASURE(). Version 1.0.'

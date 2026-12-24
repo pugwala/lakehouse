@@ -1,6 +1,6 @@
 """Labels that have to be earned (enterprise/labels.py and 03c_labels), run for real on open-source Spark.
 
-    pytest -q lakehouse/tests/test_labels.py     # about a minute; needs Java 17 and Spark 4 or newer
+    pytest -q enterprise/tests/test_labels.py     # about a minute; needs Java 17 and Spark 4 or newer
 
 Two things are tested. The matcher, which finds record numbers by comparing a column with the ID list, runs exactly as
 it does on Databricks, against columns built to fool it. The gate, which keeps a table closed until somebody has

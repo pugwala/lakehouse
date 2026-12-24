@@ -1,6 +1,6 @@
 """The Databricks track's metric view (enterprise/03b_metric_views), run for real on open-source Spark.
 
-    pytest -q lakehouse/tests/test_metric_views.py     # about 45 seconds; needs Java 17 and Spark 4.2 or newer
+    pytest -q enterprise/tests/test_metric_views.py     # about 45 seconds; needs Java 17 and Spark 4.2 or newer
 
 Open-source Spark runs metric views too, in an older format of the same YAML (0.1): no display names, synonyms or
 number formats, no joins, and no measure built on another. The test writes the last two out in full. So everything but

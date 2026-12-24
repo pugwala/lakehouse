@@ -7,8 +7,8 @@
 # Needs python3 (with venv), docker and bats. It works on a copy of the working tree (tracked and new files, never
 # .env or dbt's target/), so nothing it writes touches the live stack. Checks, in order:
 #   python      a virtualenv with the lakehouse's own pins (jupyter/requirements-lake.txt, plus the image's pandas
-#               and pyarrow, and Spark for test_metric_views.py and test_labels.py), installed only from releases
-#               before the image's PIP_CUTOFF date
+#               and pyarrow, and Spark for enterprise/tests), installed only from releases before the image's
+#               PIP_CUTOFF date
 #   compile     every Python file compiles
 #   yaml        every YAML file parses
 #   docstrings  every function has a docstring (acceptance/test_docstrings.py)
@@ -24,6 +24,8 @@
 #   dbt         dbt build on the sandbox lake (--target local): every model and test but the expanded world's
 #   parity      the 19 checks against the Facilitator Guide's numbers, and lakehouse/tests (the world's dbt build
 #               at scale S among them: test_world_lake.py), on the sandbox lake
+#   databricks  enterprise/tests, the Databricks track: its notebooks on open-source Spark. Only here, never in
+#               daily_lake, which runs all of lakehouse/tests and builds no gold when one fails
 #   dagster     dagster definitions validate: the definitions load (what a compile can't catch)
 #   cube_addon  Cube's own image lists the model files cube.js loads: course1/ (the Trust Test) only while
 #               LAKEHOUSE_COURSE1 is on (course 1's add-on, lakehouse/course1_addon.py)
@@ -148,6 +150,7 @@ check readiness sandbox sh -c 'python lakehouse/readiness/closes.py sync && pyth
 check dbt sandbox dbt build --project-dir lakehouse/dbt --profiles-dir lakehouse/dbt --target local \
   --target-path "$WORK/dbt-target" --log-path "$WORK/dbt-logs" --exclude tag:world
 check parity sandbox python -m pytest -q -p no:cacheprovider lakehouse/tests
+check databricks sandbox python -m pytest -q -p no:cacheprovider enterprise/tests
 check dagster sandbox dagster definitions validate -f lakehouse/orchestration/definitions.py
 check cube_addon cube_addon_follows_switch
 check standalone sandbox env LAKEHOUSE_COURSE1=off sh -c 'dbt build --project-dir lakehouse/dbt \
