@@ -61,7 +61,7 @@ case "$*" in
   "compose version"|info)                    exit 0 ;;
   *" build "*)                               exit "$FAKE_BUILD_EXIT" ;;
   *" up -d --wait catalog-pg"*)              echo "$FAKE_PG_UP" >&2; exit 0 ;;
-  *" ps --format {{.Service}} {{.Status}}"*) for s in catalog-pg jupyter dagster-webserver dagster-daemon cube analyst-jupyter superset mcp opensearch openmetadata-server fuseki prometheus node-exporter cadvisor postgres-exporter blackbox pushgateway catalog-backup offsite-backup ntfy alertmanager grafana caddy; do
+  *" ps --format {{.Service}} {{.Status}}"*) for s in catalog-pg jupyter dagster-webserver dagster-daemon cube analyst-jupyter superset mcp opensearch openmetadata-server fuseki prometheus node-exporter cadvisor postgres-exporter blackbox pushgateway catalog-backup offsite-backup live-tests ntfy alertmanager grafana caddy; do
                                                echo "$s Up 1 minute (healthy)"; done ;;
   *" ps --format {{.Status}} "*)             echo "Up 1 minute (healthy)" ;;
   *"stage_model.py --check"*)                 exit "$FAKE_MODEL_EXIT" ;;
@@ -325,11 +325,11 @@ set_env()       { sed -i "/^$1=/d" "$ENV"; [ $# = 1 ] || echo "$1=$2" >> "$ENV";
   not_called " up "
 }
 
-@test "a healthy install passes, starting the twenty-three services by name and not running the loader" {
+@test "a healthy install passes, starting the twenty-four services by name and not running the loader" {
   run_bootstrap
   [ "$status" -eq 0 ]
   [[ $output == *"All checks passed"* ]]
-  called "up -d catalog-pg jupyter dagster-webserver dagster-daemon cube analyst-jupyter superset mcp opensearch openmetadata-server fuseki prometheus node-exporter cadvisor postgres-exporter blackbox pushgateway catalog-backup offsite-backup ntfy alertmanager grafana caddy"
+  called "up -d catalog-pg jupyter dagster-webserver dagster-daemon cube analyst-jupyter superset mcp opensearch openmetadata-server fuseki prometheus node-exporter cadvisor postgres-exporter blackbox pushgateway catalog-backup offsite-backup live-tests ntfy alertmanager grafana caddy"
   not_called "run --rm load-lake"
 }
 
@@ -658,12 +658,13 @@ set_env()       { sed -i "/^$1=/d" "$ENV"; [ $# = 1 ] || echo "$1=$2" >> "$ENV";
   not_called "restart dagster-webserver"
 }
 
-@test "makes Prometheus and Alertmanager reread their config on every run, from inside, so they still restart at boot" {
+@test "makes Prometheus, Alertmanager and blackbox reread their config on every run, from inside, so they still restart at boot" {
   run_bootstrap
   [ "$status" -eq 0 ]
   called "exec -T prometheus sh /etc/prometheus/fill-targets.sh"
   called "exec -T prometheus kill -HUP 1"
   called "exec -T alertmanager kill -HUP 1"
+  called "exec -T blackbox kill -HUP 1"
   not_called "compose --profile core kill"   # docker kill, even a SIGHUP, marks a container stopped: no restart at boot
 }
 

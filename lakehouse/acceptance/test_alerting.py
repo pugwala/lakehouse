@@ -26,7 +26,7 @@ PROMETHEUS = os.environ.get("PROMETHEUS_URL", "http://prometheus:9090/prometheus
 ALERTMANAGER = os.environ.get("ALERTMANAGER_URL", "http://alertmanager:9093/alertmanager")
 SERVICES = yaml.safe_load((LAKEHOUSE / "compose.yaml").read_text())["services"]
 RULES = {"TargetDown", "SiteDown", "CertificateExpiresSoon", "DiskFilling", "DiskAlmostFull", "MemoryLow",
-         "PostgresDown", "JobFailing", "DailyLakeStale", "NotebookSmokeStale", "SilverDroppedRows",
+         "PostgresDown", "CubeDown", "LiveTestsFailed", "LiveTestsStale", "JobFailing", "DailyLakeStale", "NotebookSmokeStale", "SilverDroppedRows",
          "FlaggedShareHigh", "DataQualityBelowFloor", "MoreRulesBelowFloor", "CatalogBackupStale",
          "CatalogBackupFailed", "AlertDeliveryFailing", "BusinessRuleViolated", "BusinessInputLate", "LakeHousekeepingStale", "OffsiteBackupStale", "OffsiteBackupFailed",
          "RestoreDrillStale", "RestoreDrillFailed", "Watchdog"}

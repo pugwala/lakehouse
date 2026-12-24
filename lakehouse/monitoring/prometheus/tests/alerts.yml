@@ -1,0 +1,79 @@
+# The alerts whose timing matters, played forward by promtool (ci/checks.sh): time starts at 0, so a metric's value is
+# "seconds since the start", like the timestamps the live tests push.
+#   promtool test rules lakehouse/monitoring/prometheus/tests/alerts.yml
+rule_files:
+  - ../rules/lakehouse.yml
+evaluation_interval: 1m
+
+tests:
+  - name: Cube stops answering, and comes back
+    interval: 1m
+    input_series:
+      - {series: 'probe_success{job="cube", instance="cube"}', values: "1x9 0x20 1x10"}   # down from 10m to 30m
+    alert_rule_test:
+      - {eval_time: 14m, alertname: CubeDown, exp_alerts: []}                             # a restart isn't an alert
+      - eval_time: 16m
+        alertname: CubeDown
+        exp_alerts:
+          - exp_labels: {severity: critical, job: cube, instance: cube}
+            exp_annotations: &cube
+              runbook_url: https://github.com/pugwala/lakehouse/blob/main/lakehouse/runbooks/CubeDown.md
+              summary: "Cube can't answer: no dashboards, no analyst queries, no answers from the AI agent"
+      - {eval_time: 33m, alertname: CubeDown, exp_alerts: []}
+
+  - name: a failed run, the next run, and a run that dies halfway
+    interval: 10m
+    input_series:
+      # Starts at 1h and fails at 1h10m. Starts again at 10h and passes at 10h10m. Starts at 20h and never ends, after
+      # a failure recorded at 15h by a run made by hand.
+      - {series: 'lakehouse_live_tests_last_start_timestamp_seconds{job="lakehouse_live_tests"}', values: "_x6 3600x53 36000x59 72000x60"}
+      - {series: 'lakehouse_live_tests_last_failure_timestamp_seconds{job="lakehouse_live_tests"}', values: "_x7 4200x82 54000x90"}
+      - {series: 'lakehouse_live_tests_last_success_timestamp_seconds{job="lakehouse_live_tests"}', values: "_x61 36600x120"}
+    alert_rule_test:
+      - {eval_time: 1h, alertname: LiveTestsFailed, exp_alerts: []}
+      - eval_time: 1h20m
+        alertname: LiveTestsFailed
+        exp_alerts:
+          - exp_labels: {severity: warning, job: lakehouse_live_tests}
+            exp_annotations: &failed
+              runbook_url: https://github.com/pugwala/lakehouse/blob/main/lakehouse/runbooks/LiveTestsFailed.md
+              summary: "The weekly live tests failed (docker compose logs live-tests)"
+      - {eval_time: 10h, alertname: LiveTestsFailed, exp_alerts: []}                      # held while it runs
+      - {eval_time: 10h20m, alertname: LiveTestsFailed, exp_alerts: []}                   # passed
+      - eval_time: 15h10m
+        alertname: LiveTestsFailed
+        exp_alerts: [{exp_labels: {severity: warning, job: lakehouse_live_tests}, exp_annotations: *failed}]
+      - {eval_time: 20h10m, alertname: LiveTestsFailed, exp_alerts: []}                   # held while it runs
+      - eval_time: 22h20m                                                                 # it died: held no longer
+        alertname: LiveTestsFailed
+        exp_alerts: [{exp_labels: {severity: warning, job: lakehouse_live_tests}, exp_annotations: *failed}]
+
+  - name: the live tests stop running
+    interval: 1h
+    input_series:
+      # One passing run at 1h, one failing at 100h, then nothing until a run starts at 320h.
+      - {series: 'lakehouse_live_tests_last_success_timestamp_seconds{job="lakehouse_live_tests"}', values: "_ 3600x400"}
+      - {series: 'lakehouse_live_tests_last_failure_timestamp_seconds{job="lakehouse_live_tests"}', values: "_x100 360000x300"}
+      - {series: 'lakehouse_live_tests_last_start_timestamp_seconds{job="lakehouse_live_tests"}', values: "_ 3600x318 1152000x80"}
+    alert_rule_test:
+      - {eval_time: 170h, alertname: LiveTestsStale, exp_alerts: []}                      # a week is normal
+      - {eval_time: 280h, alertname: LiveTestsStale, exp_alerts: []}                      # a failed run is still a run
+      - eval_time: 300h
+        alertname: LiveTestsStale
+        exp_alerts:
+          - exp_labels: {severity: warning}
+            exp_annotations: &stale
+              runbook_url: https://github.com/pugwala/lakehouse/blob/main/lakehouse/runbooks/LiveTestsStale.md
+              summary: "The live tests haven't run in 8 days: nobody has tested the running lakehouse"
+      - {eval_time: 321h, alertname: LiveTestsStale, exp_alerts: []}                      # held while it runs
+
+  - name: the live tests have never run
+    interval: 1m
+    input_series:
+      - {series: 'up{job="node"}', values: "1x200"}
+    alert_rule_test:
+      - {eval_time: 1h, alertname: LiveTestsStale, exp_alerts: []}                        # a new install gets its first run
+      - eval_time: 2h10m
+        alertname: LiveTestsStale
+        exp_alerts: [{exp_labels: {severity: warning}, exp_annotations: *stale}]
+      - {eval_time: 2h10m, alertname: LiveTestsFailed, exp_alerts: []}

@@ -157,6 +157,12 @@ def test_every_site_is_probed_through_caddy():
     assert all(v == "1" for v in probes.values()), probes
 
 
+def test_cube_says_it_can_answer():
+    """Blackbox asks Cube itself, on the Compose network, and Cube says yes: Superset and the MCP server answer their own
+    front pages whether or not Cube is there."""
+    assert [r["value"][1] for r in query('probe_success{job="cube"}')] == ["1"]
+
+
 def test_certificate_has_more_than_a_week_left():
     """The Tailscale certificate Caddy serves expires more than 7 days from now."""
     left = query('min(probe_ssl_earliest_cert_expiry{job="sites"}) - time()')

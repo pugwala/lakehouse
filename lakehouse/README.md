@@ -11,7 +11,7 @@ cleansing the class uses, so every number matches the Facilitator Guide. dbt bui
 
 | Path | What it does |
 | --- | --- |
-| `compose.yaml` | `core` profile: Postgres catalog, Jupyter, Dagster (UI + daemon), a one-shot loader, Cube, Superset, the MCP server, OpenSearch, OpenMetadata (with a one-shot `om-migrate`), Fuseki, the monitoring stack (Prometheus, node-exporter, cAdvisor, postgres-exporter, blackbox, Pushgateway, Alertmanager, Grafana), ntfy (where alerts go), the nightly `catalog-backup`, Caddy |
+| `compose.yaml` | `core` profile: Postgres catalog, Jupyter, Dagster (UI + daemon), a one-shot loader, Cube, Superset, the MCP server, OpenSearch, OpenMetadata (with a one-shot `om-migrate`), Fuseki, the monitoring stack (Prometheus, node-exporter, cAdvisor, postgres-exporter, blackbox, Pushgateway, Alertmanager, Grafana), ntfy (where alerts go), the nightly `catalog-backup`, the weekly `live-tests`, Caddy |
 | `.env.example` | Every setting and secret; copy to `.env` |
 | `postgres/init/` | `01-roles.sh`: `ducklake`, `superset`, `dagster` databases and the `lake_rw` / `lake_ro` roles. `02-dagster.sh`, `03-superset.sh` and `04-openmetadata.sh`: the Dagster, Superset and OpenMetadata roles and databases (safe to re-run) |
 | `jupyter/Dockerfile` | `pyspark-notebook` + course requirements + DuckDB 1.5.6, dbt-duckdb, Dagster; extensions pre-installed. One image for every Python process, so DuckDB versions never drift |
@@ -35,6 +35,7 @@ cleansing the class uses, so every number matches the Facilitator Guide. dbt bui
 | `readiness/` | `closes.py`: syncs the declared inputs and dependencies to the lake, records each month a business unit closes (`report`), plays the fictional units (`simulate`), and shows who is late (`status`) |
 | `metrics.py` | `push()`: Dagster's pipeline and data-quality numbers to the Pushgateway (never fails a run) |
 | `housekeeping.py` | DuckLake housekeeping, run weekly by `lake_housekeeping`: expire snapshots older than 30 days, merge small files, delete unneeded and orphaned files (`--dry-run` only reports) |
+| `live_tests.py` | The weekly live tests' timer, run by the `live-tests` service: `acceptance/` against the running stack, Sundays at 09:00 (`--now` runs them at once) |
 | `ci/` | `checks.sh`: every check that needs no secrets and no running stack, for CI and before a push |
 | `runbooks/` | One page per alert (what it means, what to check, how to fix it, when it clears), linked from each rule's `runbook_url` and from the ntfy notification |
 | `backup/backup.sh` | The nightly catalog backup: `pg_dump` of every app database, checked, 14 days kept |
@@ -506,17 +507,19 @@ services. None of the monitoring pieces has a host port (the tailnet can reach a
 | Every container, by Compose service | cAdvisor (privileged with the Docker socket: root-equivalent, the usual way to run it) |
 | catalog-pg | postgres-exporter, as `lake_monitor` (`pg_monitor`: statistics, never table data) |
 | Every site, as a tailnet user sees it, and the certificate | blackbox, through Caddy on the Tailscale name (`monitoring/prometheus/sites.yml` holds only a placeholder; `fill-targets.sh` fills it in at run time) |
+| Whether Cube can answer | blackbox, asking Cube's own `/readyz`: Superset and the MCP server answer their front pages without it |
+| The weekly live tests | `live-tests` (`live_tests.py`), through the Pushgateway |
 | Job outcomes and durations | Dagster's `push_run_success` and `push_run_failure` sensors, through the Pushgateway |
 | Load numbers and quality pass rates | `load_lake` and the `monitoring/data_quality` asset, through the Pushgateway |
 | The nightly catalog backup | `catalog-backup`, through node-exporter's textfile collector |
 
-**Alerts.** 27 rules in `monitoring/prometheus/rules/lakehouse.yml`, each with a runbook in `runbooks/` that its
+**Alerts.** 30 rules in `monitoring/prometheus/rules/lakehouse.yml`, each with a runbook in `runbooks/` that its
 notification links to, with thresholds well clear of today's values:
 platform (a target or site down, the certificate under 14 days, a disk over 85% or 95%, memory under 10%, Postgres
-down), pipeline (a job whose last run failed, `daily_lake` not succeeding in 26 hours, `notebook_smoke` in 8 days),
+or Cube down), pipeline (a job whose last run failed, `daily_lake` not succeeding in 26 hours, `notebook_smoke` in 8 days),
 data (silver holding fewer rows than bronze, over 10% of records flagged where about 3% is normal, a quality
 dimension under 95%, more than the one expected rule under the floor), backups (none in 26 hours, or the last one
-failed), and **Watchdog**, which always fires on purpose. A healthy lakehouse fires only Watchdog.
+failed), the live tests (the weekly run failed, or none in 8 days), and **Watchdog**, which always fires on purpose. A healthy lakehouse fires only Watchdog.
 
 **Where alerts go: ntfy, on this VM.** Alertmanager posts each alert to ntfy v2.30.0, which pushes it to the ntfy
 phone app. It is reached only on the tailnet, at `https://<LAKE_TS_HOST>:8443/` through Caddy: ntfy can't sit under
@@ -545,6 +548,15 @@ forwards each message's ID and a SHA-256 hash of its topic URL to ntfy.sh (`upst
 
 **Test an alert.** Launch `monitoring_selftest` in Dagster with config `{"ops": {"selftest": {"config": {"fail":
 true}}}}`: within about a minute `JobFailing` fires for it. Launch it again with `false` and the alert resolves.
+
+**Weekly live tests.** `live-tests` runs `lakehouse/acceptance` against the running stack on Sundays at 09:00 Central,
+after the morning's jobs, and catches up if the VM was off. It has its own timer because it can't be a Dagster job: the
+tests start Dagster runs and wait for them, and Dagster runs one thing at a time. A new install gets its first run half
+an hour after it starts. To run them now, from this folder:
+`docker compose --profile core exec -T live-tests python lakehouse/live_tests.py --now`. Use that rather than `pytest`
+for the whole suite: it records the outcome, and it holds `LiveTestsFailed` and `LiveTestsStale` while it runs (two
+hours at most), because some tests want a lakehouse where nothing is firing and last week's failure would otherwise
+fail this week's run.
 
 **Lake housekeeping.** Every daily load replaces each table, and DuckLake keeps every replaced file so the lake can
 be queried as it was: two days of loads left 302 of 320 Parquet files (533 of 571 MB) as history, about 265 MB a

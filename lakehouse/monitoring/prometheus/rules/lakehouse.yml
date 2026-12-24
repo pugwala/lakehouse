@@ -52,6 +52,14 @@ groups:
         annotations:
           runbook_url: https://github.com/pugwala/lakehouse/blob/main/lakehouse/runbooks/PostgresDown.md
           summary: "catalog-pg doesn't answer postgres-exporter: the lake's catalog is down"
+      - alert: CubeDown
+        # Superset, the analyst Jupyter and the MCP server all ask Cube, and all of them look fine without it.
+        expr: probe_success{job="cube"} == 0
+        for: 5m
+        labels: {severity: critical}
+        annotations:
+          runbook_url: https://github.com/pugwala/lakehouse/blob/main/lakehouse/runbooks/CubeDown.md
+          summary: "Cube can't answer: no dashboards, no analyst queries, no answers from the AI agent"
 
   - name: pipeline
     rules:
@@ -169,6 +177,35 @@ groups:
         annotations:
           summary: "The latest restore drill failed: the backup may not restore what was backed up"
           runbook_url: https://github.com/pugwala/lakehouse/blob/main/lakehouse/runbooks/RestoreDrillFailed.md
+
+  # The weekly live tests (live_tests.py). Both alerts hold while a run is in progress, because some of the tests want a
+  # lakehouse where nothing is firing: a run counts as in progress until it ends, for two hours at most.
+  - name: live-tests
+    rules:
+      - alert: LiveTestsFailed
+        expr: >
+          lakehouse_live_tests_last_failure_timestamp_seconds
+          > (lakehouse_live_tests_last_success_timestamp_seconds or lakehouse_live_tests_last_failure_timestamp_seconds * 0)
+          unless on() (
+            (lakehouse_live_tests_last_start_timestamp_seconds > time() - 2 * 3600)
+            > on() (max({__name__=~"lakehouse_live_tests_last_(success|failure)_timestamp_seconds"}) or vector(0)))
+        labels: {severity: warning}
+        annotations:
+          runbook_url: https://github.com/pugwala/lakehouse/blob/main/lakehouse/runbooks/LiveTestsFailed.md
+          summary: "The weekly live tests failed (docker compose logs live-tests)"
+      - alert: LiveTestsStale
+        # Passed or failed, they ran. The first run comes half an hour after a new install, so 2 hours is late enough.
+        expr: >
+          (time() - max({__name__=~"lakehouse_live_tests_last_(success|failure)_timestamp_seconds"}) > 8 * 86400
+          or absent({__name__=~"lakehouse_live_tests_last_(success|failure)_timestamp_seconds"}))
+          unless on() (
+            (lakehouse_live_tests_last_start_timestamp_seconds > time() - 2 * 3600)
+            > on() (max({__name__=~"lakehouse_live_tests_last_(success|failure)_timestamp_seconds"}) or vector(0)))
+        for: 2h
+        labels: {severity: warning}
+        annotations:
+          runbook_url: https://github.com/pugwala/lakehouse/blob/main/lakehouse/runbooks/LiveTestsStale.md
+          summary: "The live tests haven't run in 8 days: nobody has tested the running lakehouse"
 
   - name: products
     rules:

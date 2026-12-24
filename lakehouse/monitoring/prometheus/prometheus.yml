@@ -40,6 +40,22 @@ scrape_configs:
       - target_label: __address__
         replacement: blackbox:9115
 
+  # Cube, asked directly whether it can answer queries. It isn't a site: the sites in front of it (Superset, the MCP
+  # server) answer their own front pages just as well without it.
+  - job_name: cube
+    metrics_path: /probe
+    params:
+      module: [ready]
+    static_configs:
+      - targets: ["http://cube:4000/readyz"]
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - target_label: instance
+        replacement: cube
+      - target_label: __address__
+        replacement: blackbox:9115
+
   # What Dagster pushes (lakehouse/metrics.py): job successes and failures, load numbers, data-quality pass rates.
   # honor_labels keeps each pushed metric's own job and pipeline labels instead of this scrape's.
   - job_name: pushgateway

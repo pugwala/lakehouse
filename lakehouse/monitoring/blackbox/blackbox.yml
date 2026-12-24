@@ -10,3 +10,10 @@ modules:
       follow_redirects: true
       fail_if_not_ssl: true
       valid_status_codes: [200, 401]
+  # "ready" asks a service on the Compose network whether it can do its job. Only 200 is a yes.
+  ready:
+    prober: http
+    timeout: 10s
+    http:
+      preferred_ip_protocol: ip4
+      valid_status_codes: [200]

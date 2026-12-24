@@ -14,6 +14,7 @@
 #   ontology    the SHACL shapes parse, each deduction rule is valid SPARQL, the rulebook and readiness graphs build
 #   bats        bootstrap.sh's and restore_drill.sh's tests, with stub commands
 #   prometheus  promtool checks prometheus.yml and the alert rules
+#   alerts      promtool plays the live tests' and Cube's alerts forward in time (monitoring/prometheus/tests)
 #   alertmanager amtool checks alertmanager.yml
 #   compose     compose.yaml validates against a dummy .env made from .env.example (nothing printed: -q)
 #   handoff     course 1 publishes its output into the sandbox (course1/lnl/publish.py: its generator and
@@ -138,6 +139,8 @@ check ontology ontology_parses
 check bats bats "$REPO/lakehouse/tests/bootstrap.bats" "$REPO/lakehouse/tests/restore_drill.bats"
 check prometheus docker run --rm -v "$REPO/lakehouse/monitoring/prometheus:/etc/prometheus:ro" --entrypoint promtool \
   "prom/prometheus:$(image_tag prom/prometheus)" check rules /etc/prometheus/rules/lakehouse.yml
+check alerts docker run --rm -v "$REPO/lakehouse/monitoring/prometheus:/etc/prometheus:ro" --entrypoint promtool \
+  "prom/prometheus:$(image_tag prom/prometheus)" test rules /etc/prometheus/tests/alerts.yml
 check alertmanager docker run --rm -v "$REPO/lakehouse/monitoring/alertmanager:/etc/alertmanager:ro" --entrypoint amtool \
   "prom/alertmanager:$(image_tag prom/alertmanager)" check-config /etc/alertmanager/alertmanager.yml
 check compose compose_validates

@@ -17,6 +17,18 @@ x-lake-env: &lake-env
   PYTHONPATH: /home/jovyan/course:/home/jovyan/course/course1   # any notebook can import lakehouse, and lnl from course 1
   LAKEHOUSE_COURSE1: ${LAKEHOUSE_COURSE1:-on}   # course 1's add-on (lakehouse/course1_addon.py): on or off
 
+x-live-env: &live-env   # what lakehouse/acceptance needs: jupyter runs it by hand, live-tests every week
+  <<: *lake-env
+  CUBE_SQL_PASSWORD: ${CUBE_SQL_PASSWORD:?set CUBE_SQL_PASSWORD in .env}   # for queries and acceptance tests via Cube
+  SUPERSET_ADMIN_PASSWORD: ${SUPERSET_ADMIN_PASSWORD:?set SUPERSET_ADMIN_PASSWORD in .env}   # for the Superset acceptance test
+  MCP_TOKEN: ${MCP_TOKEN:?set MCP_TOKEN in .env}   # for the MCP acceptance test
+  OM_ADMIN_PASSWORD: ${OM_ADMIN_PASSWORD:?set OM_ADMIN_PASSWORD in .env}   # setup_admin.py, om_sync.py and their tests
+  OM_MCP_PASSWORD: ${OM_MCP_PASSWORD:?set OM_MCP_PASSWORD in .env}   # setup_admin.py creates mcp-reader with it
+  FUSEKI_WRITER_PASSWORD: ${FUSEKI_WRITER_PASSWORD:?set FUSEKI_WRITER_PASSWORD in .env}   # loads the glossary into Fuseki; its tests
+  GRAFANA_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?set GRAFANA_ADMIN_PASSWORD in .env}   # acceptance/test_monitoring.py
+  NTFY_CHECKER_PASSWORD: ${NTFY_CHECKER_PASSWORD:?set NTFY_CHECKER_PASSWORD in .env}   # ntfy's read-only test user: test_ntfy.py, test_alerting.py
+  CUBEJS_API_SECRET: ${CUBEJS_API_SECRET:?set CUBEJS_API_SECRET in .env}   # Cube masking tests mint REST tokens (Jupyter already holds lake_rw)
+
 x-om-env: &om-env   # OpenMetadata server and its migration step share these settings
   BASE_PATH: /openmetadata/            # served at https://<LAKE_TS_HOST>/openmetadata/; 2.0.5's page needs the slash
   OPENMETADATA_HEAP_OPTS: -Xmx1G -Xms1G
@@ -101,17 +113,8 @@ services:
       catalog-pg:
         condition: service_healthy
     environment:
-      <<: *lake-env
+      <<: *live-env
       JUPYTER_TOKEN: ${JUPYTER_TOKEN:?set JUPYTER_TOKEN in .env}
-      CUBE_SQL_PASSWORD: ${CUBE_SQL_PASSWORD:?set CUBE_SQL_PASSWORD in .env}   # for queries and acceptance tests via Cube
-      SUPERSET_ADMIN_PASSWORD: ${SUPERSET_ADMIN_PASSWORD:?set SUPERSET_ADMIN_PASSWORD in .env}   # for the Superset acceptance test
-      MCP_TOKEN: ${MCP_TOKEN:?set MCP_TOKEN in .env}   # for the MCP acceptance test
-      OM_ADMIN_PASSWORD: ${OM_ADMIN_PASSWORD:?set OM_ADMIN_PASSWORD in .env}   # setup_admin.py, om_sync.py and their tests
-      OM_MCP_PASSWORD: ${OM_MCP_PASSWORD:?set OM_MCP_PASSWORD in .env}   # setup_admin.py creates mcp-reader with it
-      FUSEKI_WRITER_PASSWORD: ${FUSEKI_WRITER_PASSWORD:?set FUSEKI_WRITER_PASSWORD in .env}   # loads the glossary into Fuseki; its tests
-      GRAFANA_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?set GRAFANA_ADMIN_PASSWORD in .env}   # acceptance/test_monitoring.py
-      NTFY_CHECKER_PASSWORD: ${NTFY_CHECKER_PASSWORD:?set NTFY_CHECKER_PASSWORD in .env}   # ntfy's read-only test user: test_ntfy.py, test_alerting.py
-      CUBEJS_API_SECRET: ${CUBEJS_API_SECRET:?set CUBEJS_API_SECRET in .env}   # Cube masking tests mint REST tokens (Jupyter already holds lake_rw)
     command: ["start-notebook.py", "--ServerApp.base_url=/jupyter/"]   # served at https://<tailscale name>/jupyter/
     volumes:
       - ..:/home/jovyan/course
@@ -584,6 +587,27 @@ services:
       interval: 60s
       timeout: 10s
       start_period: 900s
+
+  # The weekly live tests (live_tests.py): lakehouse/acceptance against the running stack, Sundays at 09:00 Central.
+  # On its own timer and not in Dagster, whose runs the tests start and wait for. The same image, folders and settings
+  # as jupyter, where the suite is run by hand. LiveTestsFailed and LiveTestsStale watch it.
+  live-tests:
+    profiles: [core]
+    image: lnl-jupyter:local   # the lab's image, built by the jupyter service
+    restart: unless-stopped
+    depends_on:
+      catalog-pg:
+        condition: service_healthy
+    environment:
+      <<: *live-env
+    working_dir: /home/jovyan/course
+    entrypoint: ["python", "-u", "lakehouse/live_tests.py"]
+    volumes:
+      - ..:/home/jovyan/course
+      - /dev/null:/home/jovyan/course/lakehouse/.env:ro   # hide secrets; dbt 1.12 auto-loads any .env above its cwd
+      - ${LAKE_ROOT:-/lake}:/lake
+    healthcheck:
+      disable: true   # the base image's asks for a Jupyter; if the timer dies Docker restarts it, and LiveTestsStale tells
 
   # Alerts from Prometheus's rules (monitoring/prometheus/rules/), at https://<LAKE_TS_HOST>/alertmanager/ behind
   # basic auth. Alertmanager hands each one to ntfy (monitoring/alertmanager/alertmanager.yml), which pushes it to

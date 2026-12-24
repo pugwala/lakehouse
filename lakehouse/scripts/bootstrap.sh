@@ -26,7 +26,7 @@ SECRETS=(POSTGRES_PASSWORD LAKE_RW_PASSWORD LAKE_RO_PASSWORD DAGSTER_PG_PASSWORD
          CUBEJS_API_SECRET CUBE_SQL_PASSWORD SUPERSET_SECRET_KEY SUPERSET_PG_PASSWORD SUPERSET_ADMIN_PASSWORD
          MCP_TOKEN OM_DB_PASSWORD OM_ADMIN_PASSWORD OM_FERNET_KEY OM_MCP_PASSWORD FUSEKI_WRITER_PASSWORD GRAFANA_ADMIN_PASSWORD LAKE_MONITOR_PASSWORD LAKE_BACKUP_PASSWORD
          NTFY_ALERTMANAGER_PASSWORD NTFY_IAN_PASSWORD NTFY_CHECKER_PASSWORD RESTIC_PASSWORD)
-SERVICES=(catalog-pg jupyter dagster-webserver dagster-daemon cube analyst-jupyter superset mcp opensearch openmetadata-server fuseki prometheus node-exporter cadvisor postgres-exporter blackbox pushgateway catalog-backup offsite-backup ntfy alertmanager grafana caddy)   # never a bare `up`: it also runs load-lake
+SERVICES=(catalog-pg jupyter dagster-webserver dagster-daemon cube analyst-jupyter superset mcp opensearch openmetadata-server fuseki prometheus node-exporter cadvisor postgres-exporter blackbox pushgateway catalog-backup offsite-backup live-tests ntfy alertmanager grafana caddy)   # never a bare `up`: it also runs load-lake
 ROLE_SCRIPTS=(02-dagster.sh 03-superset.sh 04-openmetadata.sh 05-monitor.sh 06-backup.sh)   # app roles on catalog-pg; postgres/init/ only runs on an empty volume
 CONTAINER_UID=1000 CONTAINER_GID=100                                    # jovyan:users in the image
 BACKUP_UID=999 BACKUP_GID=999   # catalog-backup's postgres user: the dumps hold every app database, so not uid 1000
@@ -241,12 +241,14 @@ if [ $CHECK = 0 ]; then
   dc up -d "${SERVICES[@]}" >/dev/null 2>&1 || die "Starting the services failed. Run: docker compose --profile core up -d ${SERVICES[*]}"
   did "running: ${SERVICES[*]}"
   dc exec -T caddy caddy reload --config /etc/caddy/Caddyfile >/dev/null 2>&1 && did "caddy reloaded its Caddyfile" || warn "caddy reload failed"
-  # Prometheus and Alertmanager read their config only at start. Refill the probe targets, then SIGHUP makes both
-  # reread it without restarting, so the metrics have no gap. The signal is sent from inside each container: a
+  # Prometheus, Alertmanager and blackbox read their config only at start. Refill the probe targets, then SIGHUP makes
+  # each reread it without restarting, so the metrics have no gap. The signal is sent from inside each container: a
   # `docker kill`, even of a SIGHUP, marks the container as stopped by hand, and Docker then skips it at boot.
   dc exec -T prometheus sh /etc/prometheus/fill-targets.sh >/dev/null 2>&1 \
+    && dc exec -T blackbox kill -HUP 1 >/dev/null 2>&1 \
     && dc exec -T prometheus kill -HUP 1 >/dev/null 2>&1 && dc exec -T alertmanager kill -HUP 1 >/dev/null 2>&1 \
-    && did "Prometheus and Alertmanager reread their config" || warn "Prometheus or Alertmanager didn't reread its config"
+    && did "Prometheus, Alertmanager and blackbox reread their config" \
+    || warn "Prometheus, Alertmanager or blackbox didn't reread its config"
   # A recreated catalog-pg leaves Dagster holding dead pooled connections: its API answers 500 until they cycle.
   if grep -q 'catalog-pg.*Recreated' <<< "$pg_up"; then
     dc restart dagster-webserver dagster-daemon >/dev/null 2>&1 \
