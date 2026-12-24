@@ -2,7 +2,7 @@
 
 # Home Lakehouse User Guide
 
-Updated Dec 23, 2026 · @wrolfgar
+Updated Dec 24, 2026 · @wrolfgar
 
 ## Who this is for and how to get in
 
@@ -408,7 +408,7 @@ And who each product is waiting on, from the VM:
 docker compose --profile core exec -T jupyter python lakehouse/readiness/closes.py status
 ```
 
-**Watching it all.** Grafana's **Home Lakehouse** dashboard (`/grafana/`) shows the platform, the pipeline and the data. Prometheus holds 27 alert rules; each has a runbook in `lakehouse/runbooks/<AlertName>.md`, linked from the alert itself. Critical means act now; warning means look today.
+**Watching it all.** Grafana's **Home Lakehouse** dashboard (`/grafana/`) shows the platform, the pipeline and the data. Prometheus holds 30 alert rules; each has a runbook in `lakehouse/runbooks/<AlertName>.md`, linked from the alert itself. Critical means act now; warning means look today.
 
 ## Enter business rules and data processing rules
 
@@ -572,7 +572,7 @@ Build dashboards in Superset, on Cube's governed views; ask questions in plain w
 | Analyst Jupyter (`/analyst/`) | Analysis in Python and SQL, by common name (`%load_ext cube_sql`) | Cube only |
 | Grafana (`/grafana/`) | The platform, pipeline and data-quality trends | Prometheus |
 
-**The three dashboards today:** **Trust Test** (`/superset/dashboard/trust-test/`), course 1's eight questions before and after cleansing; **Custody** (`/superset/dashboard/custody/`), people in custody by month-end, level and offense; and **Fights, Damage and Courts** (`/superset/dashboard/world/`), the expanded world's three products. Each starts with a status table saying which months are final.
+**The three dashboards today:** **Trust Test** (`/superset/dashboard/trust-test/`), course 1's eight questions before and after cleansing; **Custody** (`/superset/dashboard/custody/`), people in custody by month-end, level and offense; and **Fights, Damage and Courts** (`/superset/dashboard/world/`), the expanded world's three products. The last two start with a status table saying which months are final.
 
 ### Build a chart and a dashboard in Superset
 

@@ -139,6 +139,19 @@ cd ~/lakehouse/lakehouse && docker compose --profile core exec -T jupyter pytest
 - [ ] Merge `enterprise/metric-views` (`03b` metric views, `03c` labels) once `03c` runs clean on the workspace, then update the docs for it
 - [ ] Watch the VM from the Proxmox host: today every alert dies with the VM
 
+## 2026-12-24 · Every doc checked against the code
+
+**Why.** The User Guide still gave the old alert count. wrolfgar: "yes correct everything you find".
+
+**What we did:** checked the docs and READMEs against the repo (paths, counts, services, commands, the daily run's order), then corrected the live Docs and their snapshots together.
+
+- **Ontology Guide**, the most out of date. On 2026-11-07 ten real-name columns moved from Personal to Restricted, so 33 columns are Restricted and 13 Personal; it said 23 and 23, and left real names out of its list of restricted data. It also had 28 terms and 12 or "six" business rules (29 and 13), two SHACL shapes (five), and the old clone's folder in a command.
+- **Runbooks:** the index said to run commands from the old clone. It's `~/lakehouse/lakehouse`, since 2026-11-03.
+- **User Guide:** 30 alert rules, and the Trust Test dashboard has no status table.
+- **Plan:** there is no separate monitoring profile. **Boundary:** the incremental notebook is `02b_incremental`. **Handoff:** two gotchas and where Alertmanager sends. **README:** the daily run's tagging step, the world's two jobs, and two services missing from its list.
+
+**What verified it:** the sensitivity counts come from dbt's marks plus the columns linked to a restricted glossary term. Run on the November 4 code, the same count gives the guide's own figures for that day, layer by layer. The recipes weren't rerun, because that needs the VM, and the guide says so. Answers dated November 4 and history entries stay as written.
+
 ## 2026-12-24 · The live tests run weekly, and Cube has its own alert
 
 **Why.** On 2026-12-23 wrolfgar asked whether the validation scripts are complete, whether they cover all the data and infrastructure, and whether Dagster runs them. Dagster does run the data checks. But the 454 live tests ran only by hand, last on 2026-11-22, and nothing raised an alert when Cube couldn't answer.

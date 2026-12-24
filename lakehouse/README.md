@@ -11,7 +11,7 @@ cleansing the class uses, so every number matches the Facilitator Guide. dbt bui
 
 | Path | What it does |
 | --- | --- |
-| `compose.yaml` | `core` profile: Postgres catalog, Jupyter, Dagster (UI + daemon), a one-shot loader, Cube, Superset, the MCP server, OpenSearch, OpenMetadata (with a one-shot `om-migrate`), Fuseki, the monitoring stack (Prometheus, node-exporter, cAdvisor, postgres-exporter, blackbox, Pushgateway, Alertmanager, Grafana), ntfy (where alerts go), the nightly `catalog-backup`, the weekly `live-tests`, Caddy |
+| `compose.yaml` | `core` profile: Postgres catalog, Jupyter, the analyst Jupyter, Dagster (UI + daemon), a one-shot loader, Cube, Superset, the MCP server, OpenSearch, OpenMetadata (with a one-shot `om-migrate`), Fuseki, the monitoring stack (Prometheus, node-exporter, cAdvisor, postgres-exporter, blackbox, Pushgateway, Alertmanager, Grafana), ntfy (where alerts go), the nightly `catalog-backup` and `offsite-backup`, the weekly `live-tests`, Caddy |
 | `.env.example` | Every setting and secret; copy to `.env` |
 | `postgres/init/` | `01-roles.sh`: `ducklake`, `superset`, `dagster` databases and the `lake_rw` / `lake_ro` roles. `02-dagster.sh`, `03-superset.sh` and `04-openmetadata.sh`: the Dagster, Superset and OpenMetadata roles and databases (safe to re-run) |
 | `jupyter/Dockerfile` | `pyspark-notebook` + course requirements + DuckDB 1.5.6, dbt-duckdb, Dagster; extensions pre-installed. One image for every Python process, so DuckDB versions never drift |
@@ -67,9 +67,9 @@ cleansing the class uses, so every number matches the Facilitator Guide. dbt bui
 ## The daily run
 
 ```
-load_lake ──► parity check (blocking) ──► dbt build (gold, then mart_custody) ──► openmetadata/lake ──► fuseki/glossary
-                                                                                  ├──► monitoring/data_quality
-                                                                                  └──► monitoring/data_products
+load_lake ──► parity check (blocking) ──► dbt build (gold, then the marts) ──► governance/tags ──► openmetadata/lake ──► fuseki/glossary
+                                                                          ├──► monitoring/data_quality
+                                                                          └──► monitoring/data_products
 ```
 
 - **Parity check fails** → the run fails and gold isn't rebuilt. Silver has already been written; DuckLake time
@@ -77,6 +77,7 @@ load_lake ──► parity check (blocking) ──► dbt build (gold, then mart
 - **dbt test at `error` severity fails** (keys, row counts, accepted values) → the run fails.
 - **dbt test at `warn` severity fails** (reference lookups, the 95% quality floor) → recorded, the run succeeds.
   The floor fires today on `disciplinary_points` completeness (94.15%): blanks plus `N/A`.
+- **`governance/tags`** tags every table and column (`tagging/`), so OpenMetadata gets the day's tags.
 - **`openmetadata/lake`** runs `om_sync.py`, so OpenMetadata knows today's tables. Its non-blocking check,
   `cube_masks_match_openmetadata`, warns when a steward has tagged a column Restricted that Cube serves unmasked, on
   any table; fixing that (rewriting the model, restarting Cube) stays a reviewed `bootstrap.sh` step.
@@ -89,6 +90,7 @@ means a new handoff version, not a job) and
 `08_from_lake.ipynb` with papermill, saves the executed copies in `/lake/notebook-runs/<date>_<run>/`, and fails
 if any cell errors. It's an op job rather than an asset, so `daily_lake`'s all-asset selection never includes it.
 `lake_housekeeping` (Sundays 03:30 Central, on by default) keeps 30 days of DuckLake history; see Lake housekeeping.
+`world_refresh` and `world_monthly_job` (the 1st of the month, 04:30 and 05:30 Central) rebuild the expanded world.
 One run at a time, so DuckLake writers never race.
 
 ## Setup, upgrades and health checks: `scripts/bootstrap.sh`
@@ -1186,10 +1188,10 @@ checks on a GitHub runner in about 2.5 minutes.
 | Glossary as RDF (`om_to_rdf.py`): 8 acceptance tests (`pytest lakehouse/acceptance/test_glossary_rdf.py`) and 1 bats test, each seen failing first; a stray triple was flagged by `--check` and removed by the next load | On the VM |
 | Platform metrics (Prometheus 3.15.0, node-exporter, cAdvisor), Grafana 13.2.3 and the Home Lakehouse dashboard, Postgres and blackbox probes: 22 acceptance tests (`pytest lakehouse/acceptance/test_monitoring.py`), each seen failing first; stopping Fuseki dropped its probe to 0 and back; every dashboard panel's query returns data | On the VM |
 | Pipeline and data-quality metrics (Pushgateway, run sensors, `monitoring_selftest`): 8 acceptance tests (`pytest lakehouse/acceptance/test_pipeline_metrics.py`), each seen failing first | On the VM |
-| Alerting (Alertmanager 0.34.1, 27 rules): 9 acceptance tests (`pytest lakehouse/acceptance/test_alerting.py`), each seen failing first; a failed `monitoring_selftest` raised `JobFailing`, ntfy got it at high priority on the selftest topic, and a passing run resolved it, at low priority | On the VM |
+| Alerting (Alertmanager 0.34.1, 27 rules then, 30 now): 9 acceptance tests (`pytest lakehouse/acceptance/test_alerting.py`), each seen failing first; a failed `monitoring_selftest` raised `JobFailing`, ntfy got it at high priority on the selftest topic, and a passing run resolved it, at low priority | On the VM |
 | Alert delivery (ntfy 2.30.0 on port 8443, deny-all, three declared users, the lakehouse template): 7 acceptance tests (`pytest lakehouse/acceptance/test_ntfy.py`), each seen failing first; the Watchdog heartbeat arrives at min priority | On the VM |
-| Runbooks (23 pages, `runbook_url` on every rule, the link in each ntfy notification): 7 acceptance tests (`pytest lakehouse/acceptance/test_runbooks.py`), each seen failing first, and the end-to-end alert test now requires the link in the notification; every file a page names must exist | On the VM |
-| CI checks (`lakehouse/ci/checks.sh`, and the `lakehouse-ci` workflow on GitHub): 17 checks (`handoff`, then `cube_addon` and `standalone`, added 2026-11-02), all green on the VM in 73 s and on a GitHub runner; `dagster definitions validate` shown to fail on a copy of the definitions with the `deps=` mistake put back | On the VM |
+| Runbooks (23 pages then, 30 now, `runbook_url` on every rule, the link in each ntfy notification): 7 acceptance tests (`pytest lakehouse/acceptance/test_runbooks.py`), each seen failing first, and the end-to-end alert test now requires the link in the notification; every file a page names must exist | On the VM |
+| CI checks (`lakehouse/ci/checks.sh`, and the `lakehouse-ci` workflow on GitHub): 17 checks then, 18 now (`handoff`, then `cube_addon` and `standalone`, added 2026-11-02), all green on the VM in 73 s and on a GitHub runner; `dagster definitions validate` shown to fail on a copy of the definitions with the `deps=` mistake put back | On the VM |
 | Off-machine backups (`offsite-backup`, restic 0.19.1, the monthly drill, four alerts) and the full restore drill (`backup/restore_drill.sh`): 5 acceptance tests (`pytest lakehouse/acceptance/test_offsite_backup.py`), 5 bats tests for the target and the password, 6 bats tests for the drill (`bats lakehouse/tests/restore_drill.bats`), each seen failing first. The first backup and drill succeeded (330 files identical), and the full drill passed the 19 parity checks on the restored lake | On the VM |
 | Lake housekeeping (`housekeeping.py`, the weekly `lake_housekeeping` job, `LakeHousekeepingStale`): 8 acceptance tests (`pytest lakehouse/acceptance/test_housekeeping.py`), each seen failing first; the deleting steps are tested on a scratch DuckLake, where history went from every snapshot to just the current one with today's data unchanged, a dry run changed nothing, and a planted orphan file was deleted | On the VM |
 | Nightly catalog backup: 6 acceptance tests (`pytest lakehouse/acceptance/test_backup.py`), each seen failing first; a restore drill matched the live catalog row for row | On the VM |

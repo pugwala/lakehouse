@@ -2,7 +2,7 @@
 
 # Course 1 / Course 2 Boundary
 
-Updated Nov 5, 2026 · @wrolfgar
+Updated Dec 24, 2026 · @wrolfgar
 
 ## The decision
 
@@ -35,7 +35,7 @@ Course 2 gets the rest of the enterprise track and the whole lakehouse.
 
 | Piece | What it is |
 | --- | --- |
-| `enterprise/02_pipeline`, section 5 | Incremental loads (the next delivery), plus schema drift and the event log in depth |
+| `enterprise/02b_incremental` (section 5 of `02_pipeline` before the split) | Incremental loads (the next delivery), plus schema drift and the event log in depth |
 | `enterprise/03_governance` | Column masks, row filters, dynamic views, governed tags, ABAC, lineage |
 | `enterprise/04_job_and_alerts` and `tasks/validate_quality` | A scheduled job, task dependencies, alerts, breaking it and fixing it |
 | `enterprise/05_monitoring` | Data profiling, anomaly detection, system tables, Prometheus and Grafana |

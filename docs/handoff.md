@@ -142,7 +142,7 @@ Layout of `lakehouse/`:
 | `mcp/` | The MCP server (mcp 2.3.0) with twelve read-only tools: query\_metric, list\_metrics, define\_term, business\_rules, data\_product\_info, data\_quality, find\_by\_tags, describe\_table, lineage, pipeline\_status, platform\_health and search\_incident\_reports |
 | `glossary/glossary.yml` | The 29-term glossary with typed relations; om\_sync.py loads it into OpenMetadata, which is what define\_term reads |
 | `fuseki/` | Dockerfile (Apache's Fuseki 6.2.0 release, SHA-512 pinned, GPG-checked), config.ttl (dataset lakehouse; writes need writer), shiro.ini (no users; admin localhost-only), start.sh (password file on a tmpfs) |
-| `monitoring/` | prometheus/ (config, sites.yml probe targets with a placeholder host, fill-targets.sh, start.sh, rules/lakehouse.yml, tests/alerts.yml), alertmanager/ (the undecided receiver), blackbox/ (the site and ready modules), grafana/ (provisioning, the Home Lakehouse dashboard JSON, set\_home.py) |
+| `monitoring/` | prometheus/ (config, sites.yml probe targets with a placeholder host, fill-targets.sh, start.sh, rules/lakehouse.yml, tests/alerts.yml), alertmanager/ (sends to ntfy), blackbox/ (the site and ready modules), grafana/ (provisioning, the Home Lakehouse dashboard JSON, set\_home.py) |
 | `backup/backup.sh` | The nightly catalog backup run by catalog-backup: pg\_dump of every app database, read back with pg\_restore --list, manifest, 14 days, textfile metrics |
 | `metrics.py` | push(): Dagster's job outcomes, load numbers and quality pass rates to the Pushgateway; never fails a run |
 | `live_tests.py` | The weekly live tests' timer, run by the live-tests service: acceptance/ on Sundays at 09:00 Central, or at once with --now |
@@ -257,8 +257,8 @@ These were settled with wrolfgar. Don't reopen them without a reason he'd care a
 | Data disk never formatted | fstab's nofail let every boot skip a disk with no lake label, so /lake was a plain folder on the OS disk | bootstrap.sh stops unless /lake is a mounted disk. Check with findmnt /lake |
 | Unpinned SQLAlchemy | pip took 2.1, which maps postgresql:// to the psycopg 3 driver; Dagster crash-looped on a missing module | Pin transitive dependencies in requirements-lake.txt, with a comment saying why |
 | dbt reads .env | dbt 1.12 auto-loads any .env above its working folder; it hit PermissionError on the mode-600 file | compose.yaml mounts /dev/null over lakehouse/.env. Never loosen .env to fix this |
-| Inherited healthcheck | Dagster containers ran the Jupyter image's check and always showed unhealthy, though Dagster was fine | Every service has its own healthcheck in compose.yaml |
-| Bare up -d runs the loader | --profile core up -d with no service names also starts the one-shot load-lake | Name the seven long-running services, or use bootstrap.sh |
+| Inherited healthcheck | Dagster containers ran the Jupyter image's check and always showed unhealthy, though Dagster was fine | A service that borrows the image sets its own healthcheck in compose.yaml, or turns it off (live-tests) |
+| Bare up -d runs the loader | --profile core up -d with no service names also starts the one-shot load-lake | Name the services you want, or use bootstrap.sh |
 | sed -i on .env | It writes a new file, which inherits the repo's default ACL, so the container user could read every secret | After any edit: setfacl -b .env && chmod 600 .env (bootstrap.sh and the password script do this) |
 | Duplicate .env keys | The old README upgrade step appended DAGSTER\_PG\_PASSWORD with >>, so running it twice left two different values | bootstrap.sh refuses duplicate keys and only fills missing secrets |
 | bats ! lines | A bats line starting with ! never fails a test; only the last line counts | Use a helper function (not\_called); lint .bats files with shellcheck -s bash |

@@ -2,11 +2,11 @@
 
 # How to Use the Lakehouse Ontology (Jena Fuseki)
 
-Updated Dec 23, 2026 · @wrolfgar
+Updated Dec 24, 2026 · @wrolfgar
 
 ## What it is
 
-The ontology is a knowledge graph in Apache Jena Fuseki: a few named graphs that say what every lake column means, how the business terms relate, which columns are sensitive, which business rules hold, and which business inputs each data product waits on. You ask it questions in SPARQL. It holds no records, only meaning: 28 glossary terms, 604 columns across 76 lake tables, 23 columns tagged Restricted, 23 tagged Personal and 17 deduced Pseudonymous, 5 data products, 12 business rules and 5 business inputs (as of 2026-11-04, with the expanded world, its incident reports and their redacted copy in).
+The ontology is a knowledge graph in Apache Jena Fuseki: a few named graphs that say what every lake column means, how the business terms relate, which columns are sensitive, which business rules hold, and which business inputs each data product waits on. You ask it questions in SPARQL. It holds no records, only meaning: 29 glossary terms, 13 business rules, 5 data products, 5 business inputs, and the lake's columns: 33 tagged Restricted, 13 tagged Personal and 17 deduced Pseudonymous (from the repo, 2026-12-24). When last counted, on 2026-11-04, there were 604 columns across 76 lake tables.
 
 Nobody edits it directly. It is a published copy of what OpenMetadata knows:
 
@@ -22,12 +22,12 @@ The graph is written in two standard vocabularies: **SKOS** (the W3C standard fo
 
 ## What it helps you do better
 
-It answers questions that cross meaning, relationships and sensitivity in one query; elsewhere each needs several screens or tools stitched by hand. Each of these is a recipe below, with today's real answer.
+It answers questions that cross meaning, relationships and sensitivity in one query; elsewhere each needs several screens or tools stitched by hand. Each of these is a recipe below, with its real answer.
 
 | Question | Without the ontology | With it |
 | --- | --- | --- |
 | Which restricted columns hold part of an offender record? | Read the glossary, then each term's tags in OpenMetadata, then match column names yourself | One query: `stg_group`, `stg_status` |
-| Where does sensitive data live, layer by layer? | Open every table in OpenMetadata and scan its tags | One query: bronze, silver, gold and ref, and the world's teams: 23 Restricted columns |
+| Where does sensitive data live, layer by layer? | Open every table in OpenMetadata and scan its tags | One query: bronze, silver, gold and ref, and the world's teams and people: 33 Restricted columns |
 | If the meaning of Offender Number changes, what is affected? | Search the code and dbt for the column name | One query: 10 columns in 10 tables, raw to the custody mart and the world's court outcomes |
 | What does "PC" mean? | Know that it's a synonym, then search | One query matches synonyms too: Protective Custody, with its definition |
 | Where is our glossary thin? | No easy way | One query: 17 of the fact table's columns have no term, including all four race and religion columns, the most sensitive ones |
@@ -96,7 +96,7 @@ PREFIX term: <https://lakehouse.invalid/glossary/>
 | `skos:related` | A loose "see also" | Violence Code is related to Offense Code |
 | `lh:partOf`, `lh:hasPart` | One concept is a part of another | Escape Risk is part of Offender Record (11 parts) |
 | `lh:identifies`, `lh:identifiedBy` | One concept picks out instances of another | Offender Number identifies Offender Record |
-| `lh:Column` | The type every lake column has | 213 of them, in 27 tables |
+| `lh:Column` | The type every lake column has | 604 of them, in 76 tables (2026-11-04) |
 | `lh:table` | The column's table, as `schema.table` | "gold.fct\_offender\_record" |
 | `lh:name` | The column's name | "stg\_group" |
 | `lh:sensitivity` | `lh:Restricted` or `lh:Personal` (tagged in OpenMetadata), or Pseudonymous (deduced by a rule, recipe 10) | `stg_group` is `lh:Restricted` |
@@ -122,6 +122,8 @@ Every relation is stored in both directions (*part of* and *has part*, *broader*
 ## Recipes
 
 Every recipe was run again against the live graph on 2026-11-04, with the expanded world in, and its answer is shown under it. Add the three `PREFIX` lines in the browser or curl; the notebook helper adds them for you. The queries are the same as when the guide was written on 2026-10-26; the world's tables and terms made several answers larger.
+
+Two things changed after that run, both on 2026-11-07: ten real-name columns moved from Personal to Restricted, and the glossary gained the term Common Name. Recipes 3, 11 and 13 show the sensitivity counts after the move, worked out from the repo and not rerun. Any other count that includes Common Name is one higher today.
 
 ### 1. Look up a word, synonyms included
 
@@ -158,16 +160,18 @@ SELECT ?table (GROUP_CONCAT(?name; separator=", ") AS ?cols) WHERE {
 
 | Table | Restricted columns |
 | --- | --- |
-| bronze.hero\_offenders\_raw | race, religion, stg\_affiliation |
-| silver.hero\_offenders | race, race\_code, race\_omb, religion, religion\_family, religion\_group, stg\_affiliation, stg\_group, stg\_status |
+| bronze.hero\_offenders\_raw | first\_name, last\_name, race, religion, stg\_affiliation |
+| silver.hero\_offenders | first\_name, first\_name\_std, last\_name, last\_name\_std, race, race\_code, race\_omb, religion, religion\_family, religion\_group, stg\_affiliation, stg\_group, stg\_status |
 | gold.fct\_offender\_record | race\_code, race\_omb, religion\_family, religion\_group, stg\_group, stg\_status |
 | gold.dim\_stg\_group | stg\_group |
 | ref.stg\_groups | stg\_group |
+| world\_bronze.person | first\_name, last\_name |
 | world\_bronze.team | stg\_group |
+| world\_silver.person | first\_name, last\_name |
 | world\_silver.team | stg\_group |
 | world\_gold.dim\_team | stg\_group |
 
-The world's villain groups reuse the course's STG groups, so their teams carry the same Restricted tag. Swap `lh:Restricted` for `lh:Personal` for the personal-data inventory: names, aliases, birth dates and conduct notes in the course's bronze (5 columns) and silver (8); the world's people in bronze and silver (4 each); and the incident reports' narrative in bronze and silver (1 each). None is in gold.
+The world's villain groups reuse the course's STG groups, so their teams carry the same Restricted tag. Swap `lh:Restricted` for `lh:Personal` for the personal-data inventory: aliases, birth dates and conduct notes in the course's bronze (3 columns) and silver (4); the world's people in bronze and silver (2 each); and the incident reports' narrative in bronze and silver (1 each). None is in gold.
 
 ### 4. Every place one concept lives
 
@@ -282,7 +286,7 @@ SELECT (COUNT(DISTINCT ?direct) AS ?one_step) (COUNT(DISTINCT ?any) AS ?any_numb
 }
 ```
 
-Answer: 36 columns one step from Person, 92 by any chain (13 and 57 before the expanded world). That 92 is the real footprint of personal information by meaning, which is far wider than the 23 columns tagged Personal.
+Answer: 36 columns one step from Person, 92 by any chain (13 and 57 before the expanded world). That 92 is the real footprint of personal information by meaning, which is far wider than the 13 columns tagged Personal.
 
 ### 12. Readiness: who does each product wait on?
 
@@ -318,7 +322,7 @@ To ask the other way round, which products wait on one unit, a path does it in o
 ASK { ?c lh:sensitivity lh:Restricted . FILTER NOT EXISTS { ?c lh:means ?t } }
 ```
 
-Answer: true: 14 Restricted columns have no term, the race and religion columns from recipe 7 among them, with their raw copies and `stg_affiliation` in bronze and silver. And `ASK { ?c lh:sensitivity lh:Personal ; lh:table ?t . FILTER STRSTARTS(?t, "gold.") }` answers false: no personal data has reached gold.
+Answer: true: 24 Restricted columns have no term, the real names and the race and religion columns from recipe 7 among them, with their raw copies and `stg_affiliation` in bronze and silver. And `ASK { ?c lh:sensitivity lh:Personal ; lh:table ?t . FILTER STRSTARTS(?t, "gold.") }` answers false: no personal data has reached gold.
 
 `GROUP BY` with `SUM` or `COUNT` gives a summary in one table, here sensitivity by layer:
 
@@ -335,14 +339,14 @@ Answer:
 
 | Layer | Restricted | Personal | Pseudonymous |
 | --- | --- | --- | --- |
-| bronze | 3 | 5 | 1 |
+| bronze | 5 | 3 | 1 |
 | gold | 7 | 0 | 2 |
 | mart\_custody | 0 | 0 | 1 |
 | ref | 1 | 0 | 0 |
-| silver | 9 | 8 | 2 |
-| world\_bronze | 1 | 5 | 1 |
+| silver | 13 | 4 | 2 |
+| world\_bronze | 3 | 3 | 1 |
 | world\_gold | 1 | 0 | 4 |
-| world\_silver | 1 | 5 | 6 |
+| world\_silver | 3 | 3 | 6 |
 
 ### 14. Everything about one thing
 
@@ -434,7 +438,7 @@ Change the source, never Fuseki: the next load replaces the whole graph, so anyt
 To publish a change now instead of at 05:00, on the VM:
 
 ```bash
-cd ~/lunch-and-learn-data-cleansing/lakehouse
+cd ~/lakehouse/lakehouse
 docker compose --profile core exec -T jupyter python lakehouse/openmetadata/om_sync.py
 docker compose --profile core exec -T jupyter python lakehouse/openmetadata/om_to_rdf.py
 ```
@@ -471,7 +475,7 @@ The `rules:` section at the end of `glossary/glossary.yml`. Each rule has a name
     - test:test_custody_cube.py::test_people_by_unit_are_distinct_not_summed
 ```
 
-`enforced_by` entries are `kind:name`: `cube:` (a measure or dimension), `dbt:` (a test in `dbt/tests`), `prometheus:` (an alert), `shacl:` (a shape), `sparql:` (a deduction rule) or `test:` (an acceptance test). A test checks that every one exists, so the rulebook can't point at nothing. `om_to_rdf.py` publishes each rule as an `lh:BusinessRule` in `<https://lakehouse.invalid/graph/rulebook>`. There are six today.
+`enforced_by` entries are `kind:name`: `cube:` (a measure or dimension), `dbt:` (a test in `dbt/tests`), `prometheus:` (an alert), `shacl:` (a shape), `sparql:` (a deduction rule) or `test:` (an acceptance test). A test checks that every one exists, so the rulebook can't point at nothing. `om_to_rdf.py` publishes each rule as an `lh:BusinessRule` in `<https://lakehouse.invalid/graph/rulebook>`. There are thirteen today.
 
 Which rules involve Person, and where is each enforced (add `PREFIX dct: <http://purl.org/dc/terms/>`):
 
@@ -491,7 +495,7 @@ CONSTRUCT { ?column lh:sensitivity lh:Pseudonymous }
 WHERE { ?column a lh:Column ; lh:means ?identifier . ?identifier lh:identifies term:person . }
 ```
 
-The glossary says SID Number identifies Person, so every `sid_number` column (six tables today) is deduced to be a **pseudonymous key**. Such a column is fine in tables, for joining and counting people, but is never shown to a consumer, and a test holds Cube to that. Nobody tagged those columns: the rule found them, and a new identifier term with the same relation would be covered without touching the rule.
+The glossary says SID Number identifies Person, so every `sid_number` column (nine tables today) is deduced to be a **pseudonymous key**. Such a column is fine in tables, for joining and counting people, but is never shown to a consumer, and a test holds Cube to that. Nobody tagged those columns: the rule found them, and a new identifier term with the same relation would be covered without touching the rule.
 
 ```sparql
 SELECT ?table WHERE {
@@ -501,10 +505,13 @@ SELECT ?table WHERE {
 
 ### 3. Constraints: what must be true (SHACL)
 
-`ontology/shapes.ttl` holds **SHACL** shapes, the W3C language for "this graph must look like this". Fuseki checks them itself, at `/fuseki/lakehouse/shacl`, against every graph at once. Two today:
+`ontology/shapes.ttl` holds **SHACL** shapes, the W3C language for "this graph must look like this". Fuseki checks them itself, at `/fuseki/lakehouse/shacl`, against every graph at once. Five today:
 
 - **TermShape**: every glossary term has exactly one name and a definition of at least 40 characters (the shortest real one is 92), so a placeholder like "TBD" is caught.
 - **RuleShape**: every rule has a statement, names what enforces it, and is only about glossary terms.
+- **ProductInputsShape**: every data product names the business inputs it depends on, each one declared.
+- **InputShape**: every business input has one owning unit, a system, and a whole number of days to close a month.
+- **PersonalStaysOutOfGoldShape**: no column tagged Personal is in gold or world\_gold.
 
 Run the check yourself:
 
@@ -512,7 +519,7 @@ Run the check yourself:
 docker compose --profile core exec -T jupyter python lakehouse/ontology/check_rules.py
 ```
 
-It prints each violation (rule, the thing breaking it, the message), then `Business rules: all 2 shapes hold` or a count, and exits 1 if anything is broken.
+It prints each violation (rule, the thing breaking it, the message), then `Business rules: all 5 shapes hold` or a count, and exits 1 if anything is broken.
 
 The check runs in three places:
 

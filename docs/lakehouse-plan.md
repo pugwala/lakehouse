@@ -2,7 +2,7 @@
 
 # DuckDB Home Lakehouse Plan
 
-Updated Dec 23, 2026 · @wrolfgar
+Updated Dec 24, 2026 · @wrolfgar
 
 ## Summary
 
@@ -18,19 +18,19 @@ Decisions baked into this plan:
 
 I confirmed the core path works before writing this. The generator builds 100,000 rows in 10 seconds, `clean_through(4)` runs in about 4 seconds, and the result lands in DuckDB with correct BIGINT, DATE, TIME, DECIMAL(12,2) and BOOLEAN types. The DuckLake extension itself couldn't be downloaded from my sandbox, so its first run on your box is the first test of that piece.
 
-## Where it stands (November 4, 2026)
+## Where it stands (December 24, 2026)
 
 Phases 0 to 6 are built and running, Phase 7 waits on Cube (DuckDB 2.0.1 shipped November 20, but Cube still bundles 1.5.6, checked December 23), and a Phase 8 the original plan didn't have, the expanded world, is complete: all twelve chunks, the last (four world sessions) on November 4. The approved model is built, and on November 3 the scale-up to L was benchmarked in a scratch lake of its own. On November 2 the course 1 / course 2 boundary was built: the lake now lands course 1's frozen, checked output instead of running course 1's code. How to use all of it is in [How to Use the Home Lakehouse](https://claude.ai/artifact/TzBHFecVGL9oyzYKAZP9Ar). The phase sections below are the plan as written; this table says what was actually built.
 
 | Phase | Status | As built, where it differs from the plan |
 | --- | --- | --- |
 | 0. Proxmox build | Done | One Debian VM. Resized October 28 for the expanded world: 12 vCPU, 47 GiB RAM, 148 GB root disk, 1 TB `/lake`. Reached over the tailnet only; nothing is port-forwarded |
-| 1. Platform services | Done | Compose with profiles, every image and package pinned in the repo (never in `.env`); Cube 1.8.3, Superset 6.1.0, OpenMetadata 2.0.5, our own verified Fuseki image |
+| 1. Platform services | Done | Compose with one profile, core, every image and package pinned in the repo (never in `.env`); Cube 1.8.3, Superset 6.1.0, OpenMetadata 2.0.5, our own verified Fuseki image |
 | 2. Generator and medallion layers | Done | Changed November 2: course 1 publishes its cleansed output as a pinned handoff, checked against the Facilitator Guide's 19 numbers before it's published. The lake lands that handoff under a written contract (13 tables, keys and column types) instead of rerunning course 1's cleansing. dbt builds gold |
 | 3. Run the notebooks | Done | The seven notebooks run in the lab and, while the course 1 add-on is on (LAKEHOUSE\_COURSE1, on by default), weekly in `notebook_smoke` |
 | 4. Query layer | Done | Cube attaches DuckLake read-only through `initSql`, so no serving file was needed. Superset and the MCP agent go through Cube; only engineering attaches to DuckLake directly |
 | 5. Semantic and ontology stack | Done | Masks in Cube come from OpenMetadata's Restricted tags (`sync_masks.py`). The glossary and column tags go to Fuseki as RDF, with SPARQL deduction rules and SHACL shapes for the business rules. Since November 2 every table and column is also tagged automatically as data lands (Governance such as CJIS and PII, PIIType, Source, Layer, Refresh) |
-| 6. Monitoring and alerting | Done | Prometheus, Grafana and Alertmanager in the VM's own monitoring profile. Alerts go to a self-hosted ntfy server on the phone, not PagerDuty. Not built: the Proxmox host row and its "VM down" alert. Everything that watches the VM runs on the VM, so nothing in this build reports it when the VM itself is down |
+| 6. Monitoring and alerting | Done | Prometheus, Grafana and Alertmanager on the VM, in the same core profile as everything else. Alerts go to a self-hosted ntfy server on the phone, not PagerDuty. Not built: the Proxmox host row and its "VM down" alert. Everything that watches the VM runs on the VM, so nothing in this build reports it when the VM itself is down |
 | 7. Upgrades | Waiting | DuckDB 2.0 waits for a Cube release that bundles DuckDB 2.x and for two small code fixes (checked December 23); k3s not started |
 | 8. The expanded world | Complete: chunks 0 to 11 and the incident reports; L benchmarked in a scratch lake | See Phase 8 below |
 
@@ -38,7 +38,7 @@ Built beyond the plan:
 
 - **Data products** (five, in three domains: Custody Operations, Field Operations and Justice): descriptor files drive OpenMetadata's domains, products and contracts, DCAT, Cube views, Superset dashboards and freshness alerts.
 - **Data readiness:** the business units' closes and declared inputs feed a live `period_readiness` view that marks each month final or provisional.
-- **Ops hardening:** weekly DuckLake housekeeping (30 days of history), `ci/checks.sh` with GitHub Actions CI on every push, runbooks, nightly catalog dumps and restic backups. The backups still go to a local folder on the VM; moving them off the VM (TrueNAS) is set aside until you raise it.
+- **Ops hardening:** weekly DuckLake housekeeping (30 days of history), `ci/checks.sh` with GitHub Actions CI on every push, weekly live tests on a timer of their own (since December 24), a runbook per alert, nightly catalog dumps and restic backups. The backups still go to a local folder on the VM; moving them off the VM (TrueNAS) is set aside until you raise it.
 - **The MCP agent's twelve tools:** `query_metric` (with filters and time ranges), `define_term`, `list_metrics`, `business_rules`, `data_product_info` (a product's promise, contracts, readiness and freshness in one answer), `data_quality` (the course scorecard and the world's flagged values, counts only), `find_by_tags` (tables and columns by any tags they carry: one, any of many, or all, on tables, columns or both), and since November 4: `describe_table` (one table's columns, tags, products, contract and the views that read it), `lineage` (what a table or metric is built from and what a change would reach, from dbt's lineage, which OpenMetadata now holds), `pipeline_status` (Dagster's jobs, read only), `platform_health` (Prometheus: sites, alerts, disks, backups) and `search_incident_reports` (the 200,000 reports with every personal detail replaced, through a new redacted gold table and Cube view).
 - **pugwala/lakehouse (since 2026-11-03):** course 2's own repo, with the lakehouse's history. Course 1 is the submodule `course1/`: **pugwala/homelake**, the lab's own copy of the course without the course name, at the tag `course1-v1.4`. Since November 3 the Databricks enterprise track is split at the boundary too: course 1 keeps notebooks 00 to 02 and hands the next deliveries over; course 2 has its own `enterprise/` folder and helpers. Course 1's side of the VM handoff (publish, parity) lives in course 1 too, since course1-v1.2 (course1-v1.3 since November 4: the enterprise notebooks say how to run them when opened outside Databricks; course1-v1.4 since November 5: the Python mini-course). The live stack runs from this repo since November 3; the course repo's `duckdb-lakehouse` branch is frozen.
 - **The course boundary:** course 1 is sessions 1 to 7; course 2 is the lakehouse ([boundary doc](https://claude.ai/artifact/R1688c4LU7fYfwiQGJQDij)). Course 2 starts from course 1's pinned handoff (`lakehouse/handoff/`) and runs none of its code. Course 1's Trust Test, parity gate and notebook smoke are an add-on behind one switch, `LAKEHOUSE_COURSE1`, and CI proves the platform builds with it off.
@@ -297,7 +297,7 @@ The first row matters most if this ever moves toward real data. At home with sup
 ## Open questions
 
 - [x] Host specs: total cores, RAM, and whether the storage pool is ZFS or LVM-thin. This sets the 32 GB VM size. **Answered:** the host had room to spare; the VM runs at 12 vCPU and 47 GiB since October 28.
-- [x] Does your existing Prometheus/Grafana run on this Proxmox host or another box? It decides whether Phase 6 adds scrape targets or a new stack. **Answered:** a new stack, in the VM's monitoring profile.
+- [x] Does your existing Prometheus/Grafana run on this Proxmox host or another box? It decides whether Phase 6 adds scrape targets or a new stack. **Answered:** a new stack, on this VM.
 - [x] Should the home-lab MCP server live in this VM's Compose file, or stay separate and call Cube and OpenMetadata over the LAN? **Answered:** in the Compose file, calling Cube and OpenMetadata inside the VM.
 - [x] PagerDuty for the home lab: a separate free account, or email-only alerts at home? **Answered:** neither; a self-hosted ntfy server pushes to the phone.
 - [x] Fork under the `pugwala` account or a personal one? The course repo is public, so keep lakehouse secrets and `.env` out of it either way. **Answered:** `pugwala`, and since October 31 also `pugwala/homelake`, the lab's own copy.

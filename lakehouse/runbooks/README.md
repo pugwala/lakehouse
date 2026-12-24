@@ -3,7 +3,7 @@
 One page per alert in `lakehouse/monitoring/prometheus/rules/lakehouse.yml`: what it means, what to check, how to fix
 it, when it clears. Each alert's notification on the phone ends with a link to its page.
 
-Commands run on the VM from `~/lunch-and-learn-data-cleansing/lakehouse`. Start the stack only by naming services or
+Commands run on the VM from `~/lakehouse/lakehouse`. Start the stack only by naming services or
 with `scripts/bootstrap.sh`, never a bare `docker compose up` (it also runs the loader). The web pages are on the
 tailnet at `https://<LAKE_TS_HOST>/...`.
 
