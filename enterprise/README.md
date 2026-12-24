@@ -21,8 +21,11 @@ Course 2 finds the pipeline by name and lands a delivery only when its SHA-256 m
 | `00_preflight` | Whether course 1 left what this track needs, and what to ask an admin for | nothing (read-only checks) | 10 min |
 | `02b_incremental` | Incremental processing: the next delivery, and only it, flows through | `batch_002` landed and processed | 15 min |
 | `03_governance` | Column masks, row filters, dynamic views, tags, where ABAC fits, lineage | `mask_demo`, two functions, a mapping table, the published view | 30 min |
+| `03b_metric_views` | One definition per number: metric views, why people can't be added up, proving a number, masks under a metric view, a Genie agent that uses only defined numbers | `offender_facts`, `offender_metrics` | 30 min |
 | `04_job_and_alerts` | Jobs, task dependencies, schedules, notifications, breaking it on purpose and resolving it | the daily job (schedule paused) and `quality_results` | 30 min |
 | `05_monitoring` | Data profiling, anomaly detection, system tables, the path into Prometheus, Grafana and PagerDuty | a data profile on silver, then cleanup | 30 min |
+
+The two definitions `03b_metric_views` creates are files in `metric_views/`, so a change to a number is reviewed in a pull request. The measures the home lab's Cube serves have the same names there and give the same numbers; `lakehouse/tests/test_metric_views.py` runs the notebook on open-source Spark and compares them. What that can't test is labels, synonyms, account groups, grants, tags and Genie, so check those on the workspace.
 
 `tasks/validate_quality` isn't one you open: it's the job's second task. It checks the pipeline's output against thresholds, appends the results to `quality_results`, and fails the run (which sends the alerts) when a check fails.
 
@@ -35,7 +38,7 @@ Course 2 finds the pipeline by name and lands a delivery only when its SHA-256 m
    |---|---|
    | `ENTERPRISE_CATALOG`, `ENTERPRISE_SCHEMA`, `ENTERPRISE_VOLUME` | The same as course 1's `lnl/config.py` |
    | `ENTERPRISE_SERVERLESS`, `ENTERPRISE_CLUSTER_ID` | Serverless jobs, or the all-purpose cluster for the job's notebook task |
-   | `RESTRICTED_GROUP`, `ANALYST_GROUP` | The account group allowed to see race and religion, and the one that gets the published view |
+   | `RESTRICTED_GROUP`, `ANALYST_GROUP` | The account group allowed to see race, religion and gang (STG) membership, and the one that gets the published view |
    | `ALERT_EMAILS`, `ALERT_DESTINATIONS` | Who gets failure email (empty means you), and the display names of the notification destinations |
 
 3. **Run `00_preflight`.** Fix anything marked ⚠️ that blocks you, then start `02b_incremental`.
@@ -49,7 +52,7 @@ Notebook 04 creates the job with the Databricks SDK, so you can see each setting
 The track follows the team's rule that every solution is monitored and alerts somewhere a person will see it:
 
 - **Checks you write:** pipeline expectations (counted in the event log) and `validate_quality` (results in `quality_results`, failure fails the job).
-- **Checks the platform runs:** a data profile on silver, and anomaly detection (freshness and completeness) on the whole schema.
+- **Checks the platform runs:** a data profile on silver, and anomaly detection (freshness and completeness) on the whole schema, where your region has it (AWS GovCloud wasn't on Databricks' list in December 2026).
 - **Alerts:** job failure → email and the PagerDuty destination now; a webhook into your ticketing system (ServiceNow, Jira, ...) once the inbound side exists.
 - **Prometheus and Grafana:** 05_monitoring lays out the options. The [Grafana Databricks exporter](https://github.com/grafana/databricks-prometheus-exporter) runs as a container (Kubernetes or Docker) with a service principal and feeds job, pipeline and warehouse metrics from the system tables into the Prometheus you already run. It's young, so test it before relying on it. Grafana's Databricks data source can query `quality_results` directly, but needs Grafana Enterprise or Cloud Pro.
 

@@ -22,6 +22,7 @@ TRACK = Path(__file__).resolve().parent              # this folder: enterprise/ 
 VALIDATE_NOTEBOOK = "tasks/validate_quality"         # the job's second task, relative to TRACK
 LANDING_FOLDER = "hero_offenders"                    # course 1's pipeline reads every file in here
 HANDOFF_FOLDER = "handoff/deliveries"                # where course 1's 02_pipeline staged the next deliveries
+METRIC_VIEWS = "metric_views"                        # the definitions 03b_metric_views creates from, in TRACK
 TERMINAL_UPDATE_STATES = {"COMPLETED", "FAILED", "CANCELED"}
 
 
@@ -56,7 +57,7 @@ def names() -> dict:
         "landing": f"{volume}/{LANDING_FOLDER}", "rejected": f"{volume}/rejected",
         "handoff": f"{volume}/{HANDOFF_FOLDER}",
         "pipeline": f"lnl_hero_offenders_{slug}", "job": f"lnl_hero_offenders_daily_{slug}",
-        # A group nobody is in, so race and religion stay masked until a real group is configured
+        # A group nobody is in, so race, religion and STG stay masked until a real group is configured
         "restricted_group": settings.RESTRICTED_GROUP or "lnl-restricted-group-not-configured",
     }
 
@@ -122,6 +123,30 @@ def check(label: str, ok, detail: str = "") -> bool:
     """One line of a checklist: ✅ passed, ⚠️ needs attention."""
     print(f"{'✅' if ok else '⚠️ '} {label}{': ' + detail if detail else ''}")
     return bool(ok)
+
+
+# ---- Definitions kept as files -------------------------------------------------------------------------
+def definition(n: dict, file_name: str) -> str:
+    """The text of a file in metric_views/, with CATALOG.SCHEMA replaced by yours. Definitions are files so that a
+    change to one is reviewed in Git like any other."""
+    return (TRACK / METRIC_VIEWS / file_name).read_text().replace("CATALOG.SCHEMA", n["fq"])
+
+
+def metric_view_sql(n: dict, name: str) -> str:
+    """The statement that creates the metric view metric_views/<name>.yml defines."""
+    return (f"CREATE OR REPLACE VIEW {n['fq']}.{name}\nWITH METRICS\nLANGUAGE YAML\nAS $$\n"
+            f"{definition(n, name + '.yml')}$$")
+
+
+def metric_views_ready(version: str = None) -> tuple:
+    """(can this compute create a metric view with labels and synonyms, why): serverless can, and a cluster can on
+    Databricks Runtime 17.3 or newer. version is the runtime's own name for itself, looked up when left out."""
+    version = os.environ.get("DATABRICKS_RUNTIME_VERSION", "") if version is None else version
+    number = re.match(r"(\d+)\.(\d+)", version)
+    if not number:
+        return True, "serverless"
+    ready = (int(number[1]), int(number[2])) >= (17, 3)
+    return ready, f"runtime {version}" + ("" if ready else ": use serverless, or a cluster on 17.3 or newer")
 
 
 # ---- Deliveries course 1 handed over -----------------------------------------------------------------

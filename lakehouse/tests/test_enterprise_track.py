@@ -5,7 +5,7 @@
 Course 1 keeps 00_preflight (trimmed to what 01 and 02 need), 01_unity_catalog and 02_pipeline sections 1-4, then hands
 over: its notebook 02 stages the next deliveries in a handoff folder of your volume, with a fingerprinted manifest.
 Course 2 (enterprise/ in this repo) owns everything after that: its own preflight, 02b (the next delivery,
-incremental), 03 governance, 04 the job and alerts, 05 monitoring, the job's quality task and a job-only bundle. It
+incremental), 03 governance, 03b the metric view, 04 the job and alerts, 05 monitoring, the job's quality task and a job-only bundle. It
 has its own helpers and settings, finds course 1's pipeline by name, and lands only deliveries course 1 handed over;
 it never imports course 1's code or runs its generator (Databricks Git folders may not check out submodules).
 
@@ -27,8 +27,7 @@ TRACK1 = COURSE1 / "enterprise"
 TRACK2 = REPO / "enterprise"
 sys.path.insert(0, str(TRACK2))
 
-COURSE2_NOTEBOOKS = ["00_preflight", "02b_incremental", "03_governance", "04_job_and_alerts", "05_monitoring",
-                     "tasks/validate_quality"]
+COURSE2_NOTEBOOKS = ["00_preflight", "02b_incremental", "03_governance", "03b_metric_views", "04_job_and_alerts", "05_monitoring", "tasks/validate_quality"]
 
 
 def cells(path: Path, kind: str = "code") -> list[str]:

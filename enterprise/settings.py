@@ -9,7 +9,7 @@ ENTERPRISE_SCHEMA = "lnl_{user}"   # the same schema rule as course 1; {user} be
 ENTERPRISE_VOLUME = "landing"      # the same volume as course 1: the landing folder and the handoff live in it
 ENTERPRISE_SERVERLESS = True       # serverless jobs; False runs the job's notebook task on ENTERPRISE_CLUSTER_ID
 ENTERPRISE_CLUSTER_ID = ""         # classic only: an all-purpose cluster for the job's notebook task
-RESTRICTED_GROUP = ""              # account group allowed to see race and religion, e.g. "restricted-readers"
+RESTRICTED_GROUP = ""              # account group allowed to see race, religion and STG, e.g. "restricted-readers"
 ANALYST_GROUP = ""                 # account group that gets read access to the published view
 ALERT_EMAILS = []                  # who gets job-failure email; empty = you
 ALERT_DESTINATIONS = []            # display names of notification destinations an admin set up (PagerDuty, webhook)

@@ -1,0 +1,180 @@
+# offender_metrics, version 1.0 (2026-12-23): every number the course reports from offender records, defined once.
+# This file is the definition people review. 03b_metric_views creates the metric view from it, with CATALOG.SCHEMA
+# replaced by yours. Change a number here, in a pull request, then run that notebook again: a definition edited in the
+# workspace loses these # comments and nobody reviewed it.
+#
+# The measures the home lab's Cube serves (lakehouse/cube/model/offender_records.yml) have the same names and give the
+# same numbers here; lakehouse/tests/test_metric_views.py holds the two together. No measure may name a restricted
+# column: a count filtered on one race is that race's number.
+version: 1.1
+comment: 'Offender records and people, defined once (mock data). Query with MEASURE(). Version 1.0.'
+source: CATALOG.SCHEMA.offender_facts
+
+joins:
+  - name: nibrs
+    source: CATALOG.SCHEMA.ref_nibrs_offenses
+    'on': source.offense_code = nibrs.code   # one reference row per code, so no record is counted twice
+
+fields:
+  - name: unit_name
+    expr: unit_name
+    display_name: 'Unit'
+    comment: 'The unit, by its agreed name.'
+    synonyms: ['facility', 'prison', 'location']
+  - name: unit_code
+    expr: unit_code
+    display_name: 'Unit code'
+    comment: 'The unit''s three-letter code.'
+  - name: custody_level
+    expr: custody_level
+    display_name: 'Custody level'
+    comment: 'Custody level on the record.'
+    synonyms: ['security level', 'classification']
+  - name: threat_level
+    expr: threat_level
+    display_name: 'Threat level'
+    comment: 'Threat level on the record.'
+  - name: offense
+    expr: nibrs.offense
+    display_name: 'Offense'
+    comment: 'Offense name, from the NIBRS reference table.'
+    synonyms: ['crime', 'charge']
+  - name: offense_code
+    expr: offense_code
+    display_name: 'Offense code'
+    comment: 'NIBRS offense code.'
+    synonyms: ['NIBRS code']
+  - name: offense_against
+    expr: offense_against
+    display_name: 'Crime against'
+    comment: 'Person, Property or Society.'
+    synonyms: ['crime type']
+  - name: violence_code
+    expr: violence_code
+    display_name: 'Violence code'
+    comment: 'NV, V1, V2 or V3. V2 and V3 are violent.'
+  - name: gender
+    expr: gender
+    display_name: 'Gender'
+    comment: 'Gender on the record.'
+    synonyms: ['sex']
+  - name: sentence_month
+    expr: CAST(DATE_TRUNC('MONTH', sentence_date) AS DATE)
+    display_name: 'Sentence month'
+    comment: 'First day of the month the sentence began.'
+    synonyms: ['month sentenced']
+    format:
+      type: date
+      date_format: year_month_day
+  - name: escape_risk
+    expr: escape_risk
+    display_name: 'Escape risk'
+    comment: 'True when flagged as an escape risk.'
+  - name: protective_custody
+    expr: protective_custody
+    display_name: 'Protective custody'
+    comment: 'True when in protective custody.'
+  - name: has_exception
+    expr: has_exception
+    display_name: 'Has a flagged value'
+    comment: 'True when at least one value was flagged for the data owner.'
+    synonyms: ['has a data problem']
+  - name: race_code
+    expr: race_code
+    display_name: 'Race code'
+    comment: 'Restricted: RESTRICTED outside the restricted group.'
+  - name: race_omb
+    expr: race_omb
+    display_name: 'Race (federal category)'
+    comment: 'Restricted: RESTRICTED outside the restricted group.'
+  - name: religion_group
+    expr: religion_group
+    display_name: 'Religion'
+    comment: 'Restricted: RESTRICTED outside the restricted group.'
+  - name: religion_family
+    expr: religion_family
+    display_name: 'Religion family'
+    comment: 'Restricted: RESTRICTED outside the restricted group.'
+  - name: stg_group
+    expr: stg_group
+    display_name: 'STG'
+    comment: 'Restricted: RESTRICTED outside the restricted group.'
+    synonyms: ['gang', 'security threat group']
+  - name: stg_status
+    expr: stg_status
+    display_name: 'STG status'
+    comment: 'Restricted: RESTRICTED outside the restricted group.'
+    synonyms: ['gang status']
+
+measures:
+  - name: record_count
+    expr: COUNT(1)
+    display_name: 'Offender records'
+    comment: 'Offender records. One person can have several: for people, use people.'
+    synonyms: ['records', 'number of records']
+    format:
+      type: number
+      decimal_places:
+        type: exact
+        places: 0
+  - name: people
+    expr: COUNT(DISTINCT sid_number)
+    display_name: 'People'
+    comment: 'Distinct people (SIDs). Never add this up across groups: a person with records in two units is in both.'
+    synonyms: ['offenders', 'inmates', 'headcount', 'number of people']
+    format:
+      type: number
+      decimal_places:
+        type: exact
+        places: 0
+  - name: records_per_person
+    expr: TRY_DIVIDE(MEASURE(record_count), MEASURE(people))
+    display_name: 'Records per person'
+    comment: 'Records divided by people, worked out for whatever group is asked for.'
+    synonyms: ['average records']
+    format:
+      type: number
+      decimal_places:
+        type: exact
+        places: 2
+  - name: records_with_exceptions
+    expr: COUNT(1) FILTER (WHERE has_exception)
+    display_name: 'Records with a flagged value'
+    comment: 'Records with at least one value flagged for the data owner (flagged, never dropped).'
+    synonyms: ['records with errors', 'data problems']
+    format:
+      type: number
+      decimal_places:
+        type: exact
+        places: 0
+  - name: violent_share
+    expr: TRY_DIVIDE(COUNT(1) FILTER (WHERE violence_code IN ('V2', 'V3')), COUNT(violence_code))
+    display_name: 'Violent share'
+    comment: 'Records coded V2 or V3, out of the records with a known violence code.'
+    synonyms: ['percent violent']
+    format:
+      type: percentage
+      decimal_places:
+        type: exact
+        places: 1
+  - name: total_restitution
+    expr: SUM(restitution_owed)
+    display_name: 'Restitution owed'
+    comment: 'Restitution owed, added up over records.'
+    synonyms: ['restitution']
+    format:
+      type: currency
+      currency_code: USD
+      decimal_places:
+        type: exact
+        places: 2
+  - name: avg_disciplinary_points
+    expr: AVG(disciplinary_points)
+    display_name: 'Average disciplinary points'
+    comment: 'Average over the records that have points.'
+    synonyms: ['discipline points']
+    format:
+      type: number
+      decimal_places:
+        type: exact
+        places: 2

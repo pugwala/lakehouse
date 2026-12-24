@@ -7,7 +7,8 @@
 # Needs python3 (with venv), docker and bats. It works on a copy of the working tree (tracked and new files, never
 # .env or dbt's target/), so nothing it writes touches the live stack. Checks, in order:
 #   python      a virtualenv with the lakehouse's own pins (jupyter/requirements-lake.txt, plus the image's pandas
-#               and pyarrow), installed only from releases before the image's PIP_CUTOFF date
+#               and pyarrow, and Spark for test_metric_views.py), installed only from releases before the image's
+#               PIP_CUTOFF date
 #   compile     every Python file compiles
 #   yaml        every YAML file parses
 #   docstrings  every function has a docstring (acceptance/test_docstrings.py)
@@ -64,7 +65,7 @@ python_env() {
   cutoff=$(grep -oP '^ARG PIP_CUTOFF=\K\S+' "$REPO/lakehouse/jupyter/Dockerfile")
   python3 -m venv "$WORK/venv" &&
     "$PY" -m pip install -q pip==26.2.1 &&
-    "$PY" -m pip install -q --uploaded-prior-to "$cutoff" pandas==2.3.3 pyarrow==25.0.0 \
+    "$PY" -m pip install -q --uploaded-prior-to "$cutoff" pandas==2.3.3 pyarrow==25.0.0 pyspark==4.2.0 \
       -r "$REPO/lakehouse/jupyter/requirements-lake.txt"
 }
 
