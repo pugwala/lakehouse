@@ -22,10 +22,13 @@ Course 2 finds the pipeline by name and lands a delivery only when its SHA-256 m
 | `02b_incremental` | Incremental processing: the next delivery, and only it, flows through | `batch_002` landed and processed | 15 min |
 | `03_governance` | Column masks, row filters, dynamic views, tags, where ABAC fits, lineage | `mask_demo`, two functions, a mapping table, the published view | 30 min |
 | `03b_metric_views` | One definition per number: metric views, why people can't be added up, proving a number, masks under a metric view, a Genie agent that uses only defined numbers | `offender_facts`, `offender_metrics` | 30 min |
+| `03c_labels` | Labels that have to be earned: new tables closed until every column is labeled, IDs found by checking them against the real list, a person's decision on record, a new column that closes the table again | an intake schema with two practice tables, `id_list`, `label_staff`, `label_decisions`, a function, and a policy if you set `REVIEW_TAG` | 30 min |
 | `04_job_and_alerts` | Jobs, task dependencies, schedules, notifications, breaking it on purpose and resolving it | the daily job (schedule paused) and `quality_results` | 30 min |
 | `05_monitoring` | Data profiling, anomaly detection, system tables, the path into Prometheus, Grafana and PagerDuty | a data profile on silver, then cleanup | 30 min |
 
 The two definitions `03b_metric_views` creates are files in `metric_views/`, so a change to a number is reviewed in a pull request. The measures the home lab's Cube serves have the same names there and give the same numbers; `lakehouse/tests/test_metric_views.py` runs the notebook on open-source Spark and compares them. What that can't test is labels, synonyms, account groups, grants, tags and Genie, so check those on the workspace.
+
+`labels.py` holds what `03c_labels` uses, and the daily job runs its nightly check. A column counts as holding IDs when more of its values are on the ID list than luck explains, so there's no cutoff to tune when your numbers are packed closer together than the course's.
 
 `tasks/validate_quality` isn't one you open: it's the job's second task. It checks the pipeline's output against thresholds, appends the results to `quality_results`, and fails the run (which sends the alerts) when a check fails.
 
@@ -39,6 +42,7 @@ The two definitions `03b_metric_views` creates are files in `metric_views/`, so 
    | `ENTERPRISE_CATALOG`, `ENTERPRISE_SCHEMA`, `ENTERPRISE_VOLUME` | The same as course 1's `lnl/config.py` |
    | `ENTERPRISE_SERVERLESS`, `ENTERPRISE_CLUSTER_ID` | Serverless jobs, or the all-purpose cluster for the job's notebook task |
    | `RESTRICTED_GROUP`, `ANALYST_GROUP` | The account group allowed to see race, religion and gang (STG) membership, and the one that gets the published view |
+   | `LABEL_LEVELS`, `REVIEW_TAG` | The label levels, lowest first (the last is masked), and the governed tag an admin made for `03c_labels`; empty closes tables one at a time instead of by policy |
    | `ALERT_EMAILS`, `ALERT_DESTINATIONS` | Who gets failure email (empty means you), and the display names of the notification destinations |
 
 3. **Run `00_preflight`.** Fix anything marked ⚠️ that blocks you, then start `02b_incremental`.
@@ -58,7 +62,7 @@ The track follows the team's rule that every solution is monitored and alerts so
 
 ## Cleaning up
 
-The last section of `05_monitoring` deletes everything both courses' tracks created: the job, course 1's pipeline, the profile and your schema (tables, views, the volume and functions). It does nothing until you set `CONFIRM = True`. The profile's dashboard files in `/Workspace/Users/<you>/lnl_quality` stay; delete that folder by hand if you want it gone.
+The last section of `05_monitoring` deletes everything both courses' tracks created: the job, course 1's pipeline, the profile and your schemas (the one course 1 made and `03c_labels`' intake schema, with their tables, views, volume and functions). It does nothing until you set `CONFIRM = True`. The profile's dashboard files in `/Workspace/Users/<you>/lnl_quality` stay; delete that folder by hand if you want it gone.
 
 ## Before you point this at real tables
 
@@ -75,6 +79,7 @@ The point of the track is to apply it to a few real tables. When you get there:
 ## What's been tested
 
 - The delivery handoff runs for real in `lakehouse/tests/test_enterprise_track.py`: course 1 stages the deliveries into a folder standing in for the volume, and course 2 lands them, refusing any that isn't listed or whose fingerprint changed. The same tests check every notebook's helpers and settings exist and that nothing here imports course 1's code.
+- `lakehouse/tests/test_labels.py` runs `03c_labels` on open-source Spark, both with and without the policy. The matcher is the real thing, tested against lookalike columns and an ID list 60% full. Row filters, masks, tags and the policy are stood in for by views that run the notebook's own functions, so the syntax Databricks accepts, and how fast a tag reaches a policy, are still to be seen on a workspace.
 - Every Databricks SDK call, field and setting was checked against `databricks-sdk` 0.176 on 2026-12-15 (and 0.145 before that). The bundle's resources were checked against the bundle schema in October 2026, not since.
 - Feature status (preview or generally available) was checked against the Databricks release notes through November 2026. A government-cloud workspace can trail them; `00_preflight` shows what yours has.
 - **Nothing in this track has run on a Databricks workspace yet.** Expect a few rough edges the first time through, and run it yourself before you teach it.

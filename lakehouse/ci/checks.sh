@@ -7,8 +7,8 @@
 # Needs python3 (with venv), docker and bats. It works on a copy of the working tree (tracked and new files, never
 # .env or dbt's target/), so nothing it writes touches the live stack. Checks, in order:
 #   python      a virtualenv with the lakehouse's own pins (jupyter/requirements-lake.txt, plus the image's pandas
-#               and pyarrow, and Spark for test_metric_views.py), installed only from releases before the image's
-#               PIP_CUTOFF date
+#               and pyarrow, and Spark for test_metric_views.py and test_labels.py), installed only from releases
+#               before the image's PIP_CUTOFF date
 #   compile     every Python file compiles
 #   yaml        every YAML file parses
 #   docstrings  every function has a docstring (acceptance/test_docstrings.py)

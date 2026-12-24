@@ -11,5 +11,7 @@ ENTERPRISE_SERVERLESS = True       # serverless jobs; False runs the job's noteb
 ENTERPRISE_CLUSTER_ID = ""         # classic only: an all-purpose cluster for the job's notebook task
 RESTRICTED_GROUP = ""              # account group allowed to see race, religion and STG, e.g. "restricted-readers"
 ANALYST_GROUP = ""                 # account group that gets read access to the published view
+LABEL_LEVELS = ["public", "sensitive", "confidential", "regulated"]   # 03c: lowest first; the last one is masked
+REVIEW_TAG = ""                    # 03c: a governed tag an admin made, values waiting and approved; empty = no policy
 ALERT_EMAILS = []                  # who gets job-failure email; empty = you
 ALERT_DESTINATIONS = []            # display names of notification destinations an admin set up (PagerDuty, webhook)

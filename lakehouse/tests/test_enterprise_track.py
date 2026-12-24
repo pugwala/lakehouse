@@ -5,8 +5,8 @@
 Course 1 keeps 00_preflight (trimmed to what 01 and 02 need), 01_unity_catalog and 02_pipeline sections 1-4, then hands
 over: its notebook 02 stages the next deliveries in a handoff folder of your volume, with a fingerprinted manifest.
 Course 2 (enterprise/ in this repo) owns everything after that: its own preflight, 02b (the next delivery,
-incremental), 03 governance, 03b the metric view, 04 the job and alerts, 05 monitoring, the job's quality task and a job-only bundle. It
-has its own helpers and settings, finds course 1's pipeline by name, and lands only deliveries course 1 handed over;
+incremental), 03 governance, 03b the metric view, 03c labels, 04 the job and alerts, 05 monitoring, the job's quality
+task and a job-only bundle. It has its own helpers and settings, finds course 1's pipeline by name, and lands only deliveries course 1 handed over;
 it never imports course 1's code or runs its generator (Databricks Git folders may not check out submodules).
 
 None of this runs Databricks: the notebooks are checked as files, and the delivery handoff is run for real on a
@@ -27,7 +27,7 @@ TRACK1 = COURSE1 / "enterprise"
 TRACK2 = REPO / "enterprise"
 sys.path.insert(0, str(TRACK2))
 
-COURSE2_NOTEBOOKS = ["00_preflight", "02b_incremental", "03_governance", "03b_metric_views", "04_job_and_alerts", "05_monitoring", "tasks/validate_quality"]
+COURSE2_NOTEBOOKS = ["00_preflight", "02b_incremental", "03_governance", "03b_metric_views", "03c_labels", "04_job_and_alerts", "05_monitoring", "tasks/validate_quality"]
 
 
 def cells(path: Path, kind: str = "code") -> list[str]:
@@ -93,7 +93,7 @@ def test_course_2_has_its_track():
     """The notebooks, the job's task, its helpers and settings, the bundle and a README."""
     for name in COURSE2_NOTEBOOKS:
         assert (TRACK2 / f"{name}.ipynb").is_file(), name
-    for name in ["helpers.py", "settings.py", "databricks.yml", "README.md"]:
+    for name in ["helpers.py", "labels.py", "settings.py", "databricks.yml", "README.md"]:
         assert (TRACK2 / name).is_file(), name
 
 
@@ -103,7 +103,7 @@ def test_course_2_never_reaches_into_course_1():
     for name in COURSE2_NOTEBOOKS:
         for code in cells(TRACK2 / f"{name}.ipynb"):
             assert not reach.search(code), (name, reach.search(code).group(0))
-    for name in ["helpers.py", "settings.py"]:
+    for name in ["helpers.py", "labels.py", "settings.py"]:
         tree = ast.parse((TRACK2 / name).read_text())
         docstrings = {id(n.body[0].value) for n in ast.walk(tree)
                       if isinstance(n, (ast.Module, ast.FunctionDef)) and n.body and isinstance(n.body[0], ast.Expr)}
@@ -117,13 +117,17 @@ def test_course_2_never_reaches_into_course_1():
 
 
 def test_every_helper_and_setting_a_notebook_uses_exists():
-    """Each ent.X a notebook calls is a function in helpers.py, and each settings.X a value in settings.py."""
+    """Each ent.X a notebook calls is a function in helpers.py, each lab.X one in labels.py, and each settings.X a
+    value in settings.py."""
     helpers, settings = functions(TRACK2 / "helpers.py"), set(vars(__import__("settings")))
+    labels = functions(TRACK2 / "labels.py")
     for name in COURSE2_NOTEBOOKS:
         code = "\n".join(cells(TRACK2 / f"{name}.ipynb"))
         assert "import helpers as ent" in code, name
         for used in set(re.findall(r"\bent\.(\w+)", code)):
             assert used in helpers, (name, used)
+        for used in set(re.findall(r"\blab\.(\w+)", code)):
+            assert used in labels and "import labels as lab" in code, (name, used)
         for used in set(re.findall(r"\bsettings\.([A-Z_]+)", code)):
             assert used in settings, (name, used)
 

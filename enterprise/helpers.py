@@ -53,6 +53,7 @@ def names() -> dict:
     volume = f"/Volumes/{catalog}/{schema}/{settings.ENTERPRISE_VOLUME}"
     return {
         "catalog": catalog, "schema": schema, "fq": fq,
+        "intake": f"{fq}_intake",      # where 03c keeps new tables closed until they're labeled
         "volume_name": f"{fq}.{settings.ENTERPRISE_VOLUME}", "volume": volume,
         "landing": f"{volume}/{LANDING_FOLDER}", "rejected": f"{volume}/rejected",
         "handoff": f"{volume}/{HANDOFF_FOLDER}",
